@@ -53,6 +53,25 @@
     .mode-pill {
       transition: all 0.15s ease;
     }
+    .pill-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .mode-pill.active .pill-dot {
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+    .sol-card {
+      transition: all 0.15s ease;
+    }
+    .sol-card.active {
+      border-color: #1c1917;
+      background-color: #fafaf9;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
     .mode-pill.active {
       background: #1f2328;
       color: #ffffff;
@@ -127,18 +146,30 @@
       </div>
 
       <!-- Palette Mode -->
-      <div class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="調色盤模式">
-          <button type="button" data-mode="base" class="mode-pill active px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">全部（基礎 9 色）</button>
-          <button type="button" data-mode="pick" class="mode-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">自選題目專屬盤</button>
-          <button type="button" data-mode="summer" class="mode-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">夏（固定 9 色）</button>
-          <button type="button" data-mode="autumn" class="mode-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">秋（固定 9 色）</button>
-          <button type="button" data-mode="custom" class="mode-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">自訂 9 色</button>
+      <div class="pt-3 border-t border-stone-100">
+        <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="調色盤模式">
+          <button type="button" data-mode="base" class="mode-pill active inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">
+            <span>全部</span><span class="pill-dots inline-flex items-center gap-[2px]" data-dots-for="base"></span>
+          </button>
+          <button type="button" data-mode="pick" class="mode-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">
+            <span>自選題目</span><span class="pill-dots inline-flex items-center gap-[2px]" data-dots-for="pick"></span>
+          </button>
+          <button type="button" data-mode="spring" class="mode-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">
+            <span>春</span><span class="pill-dots inline-flex items-center gap-[2px]" data-dots-for="spring"></span>
+          </button>
+          <button type="button" data-mode="summer" class="mode-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">
+            <span>夏</span><span class="pill-dots inline-flex items-center gap-[2px]" data-dots-for="summer"></span>
+          </button>
+          <button type="button" data-mode="autumn" class="mode-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">
+            <span>秋</span><span class="pill-dots inline-flex items-center gap-[2px]" data-dots-for="autumn"></span>
+          </button>
+          <button type="button" data-mode="winter" class="mode-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">
+            <span>冬</span><span class="pill-dots inline-flex items-center gap-[2px]" data-dots-for="winter"></span>
+          </button>
+          <button type="button" data-mode="custom" class="mode-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">
+            <span>自訂</span><span class="pill-dots inline-flex items-center gap-[2px]" data-dots-for="custom"></span>
+          </button>
         </div>
-        <label class="inline-flex items-center gap-2 text-xs font-medium text-stone-700 cursor-pointer select-none">
-          <input id="allowHalfChk" type="checkbox" checked class="w-4 h-4 rounded accent-stone-900" />
-          允許「½ 倒掉一半」
-        </label>
       </div>
     </section>
 
@@ -204,10 +235,13 @@
         <div id="stepsList" class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-stone-800"></div>
       </div>
 
-      <!-- Alternative Comparison (0-half vs 1-half) -->
-      <div id="altWrap" class="hidden pt-3 border-t border-stone-100">
-        <div class="text-xs font-semibold text-stone-500 mb-1.5">替代方案比較</div>
-        <div id="altContent" class="text-xs text-stone-600 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2 border border-stone-200/70"></div>
+      <!-- Multiple Solutions List -->
+      <div id="altWrap" class="hidden pt-3 border-t border-stone-100 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-stone-600">多個可行解法（點選可切換上方檢視）</div>
+          <span class="text-[11px] text-stone-400">已自動同時計算純整數解與含 ½ 半份解</span>
+        </div>
+        <div id="solutionsList" class="grid grid-cols-1 gap-2"></div>
       </div>
     </section>
 
@@ -218,7 +252,11 @@
           <h2 class="text-sm font-bold text-stone-900">目前調色盤與盤面現有顏料（選填）</h2>
           <p id="paletteDesc" class="text-xs text-stone-500 mt-0.5">點擊顏料罐可累加到目前盤面（上限 10 份），用於從中途接續求解。</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="screenshotInput" type="file" accept="image/*" class="hidden" />
+          <button id="uploadImgBtn" type="button" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-900 hover:bg-amber-200 transition">
+            📷 上傳截圖抓 9 色
+          </button>
           <span id="slabTotalLabel" class="text-xs font-mono font-bold text-stone-600 px-2.5 py-1 rounded-full bg-stone-100">盤面 0 / 10</span>
           <button id="slabHalfBtn" type="button" disabled class="px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
             ½ 倒掉一半
@@ -236,7 +274,30 @@
       </div>
 
       <div id="customEditorHint" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-        自訂模式已啟用：點擊每個色塊右下角的小色票可修改該罐顏料的 HEX，上方點擊圓罐仍可累加至盤面。
+        自訂模式已啟用：點擊每個色塊右下角的小色票可修改 HEX，或點「上傳截圖抓 9 色」自動辨識。
+      </div>
+
+      <!-- Interactive Screenshot Color Picker Panel -->
+      <div id="samplerPanel" class="hidden rounded-2xl border border-stone-200 bg-stone-50 p-3 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-stone-800">截圖自動取色預覽（支援點擊補採樣）</div>
+            <div id="samplerStatus" class="text-[11px] text-stone-500 mt-0.5">已自動偵測 9 罐顏料位置；若某顆偏色，請先點下方編號再點截圖對應位置。</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-700 cursor-pointer select-none bg-white px-2.5 py-1 rounded-full border border-stone-300">
+              <input id="snapNamesChk" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-stone-900" />
+              對齊遊戲色庫(消光影誤差)
+            </label>
+            <button id="closeSamplerBtn" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-stone-300 bg-white text-stone-600 hover:bg-stone-100">
+              收合預覽
+            </button>
+          </div>
+        </div>
+        <div id="samplerSlotBar" class="flex flex-wrap gap-1.5"></div>
+        <div class="relative rounded-xl overflow-hidden border border-stone-300 bg-white flex justify-center">
+          <canvas id="samplerCanvas" class="max-w-full h-auto cursor-crosshair block"></canvas>
+        </div>
       </div>
     </section>
 
@@ -271,8 +332,10 @@
     const JAR_ORDER = [5, 0, 8, 2, 3, 6, 1, 4, 7];
 
     const SEASON_FIXED_LIST = {
-      summer: ['#a97a7e','#d9d77e','#6aa88b','#9cc9e8','#6a8bd0','#8e5b8c','#c24d7c','#f8faf8','#30384e'],
-      autumn: ['#a52a2a','#cc5500','#d9826b','#4f7942','#005878','#5c3a5e','#b07a7a','#deccbe','#321626'],
+      spring: ['#f88379','#ffd300','#4cbb17','#30c9b0','#1e90ff','#8a4fff','#ff4f79','#fefcf0','#8c6a38'],
+      summer: ['#d9d77e','#6aa88b','#9cc9e8','#6a8bd0','#8e5b8c','#c24d7c','#a97a7e','#f8faf8','#30384e'],
+      autumn: ['#b07a7a','#a52a2a','#d9826b','#cc5500','#4f7942','#005878','#5c3a5e','#deccbe','#321626'],
+      winter: ['#ff0000','#fff700','#50c878','#00674f','#007ba7','#8f00ff','#ff00ff','#ffffff','#000000'],
     };
 
     const PRESETS = [
@@ -667,47 +730,49 @@
       return best;
     };
 
-    const solve = (targetHex, paints, initialVec, allowHalf, pickHint) => {
+    const vecKey = (vec) => vec.map(v => Math.round(v * 2)).join(',');
+
+    const pushTopCandidate = (list, cand, limit) => {
+      if (!cand) return;
+      const k = vecKey(cand.finalVec);
+      if (list.some(x => vecKey(x.finalVec) === k)) return;
+      list.push(cand);
+      list.sort((a, b) => (isBetter(a, b) ? -1 : isBetter(b, a) ? 1 : 0));
+      if (list.length > limit) list.length = limit;
+    };
+
+    const solve = (targetHex, paints, initialVec, pickHint) => {
       const t0 = performance.now();
       const targetRgb = hex2rgb(targetHex);
       const targetLab = lab(targetRgb);
       const hasInit = sumVec(initialVec) > 0;
 
-      let bestNoHalf = null;
-      let bestHalf = null;
+      const noHalfList = [];
+      const halfList = [];
 
       if (!hasInit) {
         const idx = getPaletteIndex(paints);
-        const exact = idx.uniqueByHex.get(targetHex);
-        if (exact) {
-          const ops = buildOpsFromVec(paints, exact.counts);
-          const sc = scorePair(targetRgb, exact.rgb);
-          bestNoHalf = { ...sc, finalVec: exact.counts, totalDabs: exact.ops, operations: ops, ops: ops.length, usedHalf: false };
-        } else {
-          const ranked = idx.unique.map(e => ({ e, d: dELab(targetLab, e.lab) })).sort((a, b) => a.d - b.d);
-          for (const { e } of ranked.slice(0, 120)) {
-            const sc = scorePair(targetRgb, e.rgb);
-            const ops = buildOpsFromVec(paints, e.counts);
-            const cand = { ...sc, finalVec: e.counts, totalDabs: e.ops, operations: ops, ops: ops.length, usedHalf: false };
-            if (isBetter(cand, bestNoHalf)) bestNoHalf = cand;
-          }
-          if (allowHalf && bestNoHalf && bestNoHalf.score < 100) {
-            // Check exact recipe returned by pickPaints first if available
-            if (pickHint && pickHint.rc) {
-              const m = new Array(9).fill(0);
-              pickHint.rc.h.forEach((h, i) => {
-                const pi = paints.findIndex(p => p.hex.toLowerCase() === h.toLowerCase());
-                if (pi >= 0) m[pi] += Math.round(pickHint.rc.c[i] * 2);
-              });
-              const exactHalf = buildHalfSolution(paints, targetRgb, m);
-              if (exactHalf && exactHalf.score === 100) bestHalf = exactHalf;
-            }
-            if (!bestHalf || bestHalf.score < 100) {
-              const searched = solveOneHalfFromEmpty(paints, targetRgb, ranked.map(r => r.e));
-              if (isBetter(searched, bestHalf)) bestHalf = searched;
-            }
-          }
+        // Gather top distinct integer (0-half) solutions
+        const ranked = idx.unique.map(e => ({ e, d: dELab(targetLab, e.lab) })).sort((a, b) => a.d - b.d);
+        for (const { e } of ranked.slice(0, 220)) {
+          const sc = scorePair(targetRgb, e.rgb);
+          const ops = buildOpsFromVec(paints, e.counts);
+          const cand = { ...sc, finalVec: e.counts, totalDabs: e.ops, operations: ops, ops: ops.length, usedHalf: false };
+          pushTopCandidate(noHalfList, cand, 4);
         }
+
+        // Always also search half-dab (1-half) solutions
+        if (pickHint && pickHint.rc) {
+          const m = new Array(9).fill(0);
+          pickHint.rc.h.forEach((h, i) => {
+            const pi = paints.findIndex(p => p.hex.toLowerCase() === h.toLowerCase());
+            if (pi >= 0) m[pi] += Math.round(pickHint.rc.c[i] * 2);
+          });
+          const exactHalf = buildHalfSolution(paints, targetRgb, m);
+          if (exactHalf) pushTopCandidate(halfList, exactHalf, 3);
+        }
+        const searched = solveOneHalfFromEmpty(paints, targetRgb, ranked.map(r => r.e));
+        if (searched) pushTopCandidate(halfList, searched, 3);
       } else {
         // From existing slab
         const n0 = sumVec(initialVec);
@@ -720,7 +785,7 @@
 
         // Keep as-is
         const stay = evalCandidate(initialVec.slice(), [], false);
-        if (stay) bestNoHalf = stay;
+        if (stay) pushTopCandidate(noHalfList, stay, 4);
 
         // Add directly
         const rem0 = Math.floor(MAX_DABS - n0 + 1e-9);
@@ -728,42 +793,79 @@
           for (const add of getAllCombos(rem0)) {
             const fv = initialVec.map((v, i) => v + add[i]);
             const cand = evalCandidate(fv, buildOpsFromVec(paints, add), false);
-            if (cand && isBetter(cand, bestNoHalf)) bestNoHalf = cand;
+            if (!cand) continue;
+            if (noHalfList.length < 4 || isBetter(cand, noHalfList[noHalfList.length - 1])) {
+              pushTopCandidate(noHalfList, cand, 4);
+            }
           }
         }
 
         // Toss half then add
-        if (allowHalf && n0 > 0.6) {
+        if (n0 > 0.6) {
           const hv = initialVec.map(v => v * 0.5);
           const halfOnly = evalCandidate(hv, [{ type: 'HALF' }], true);
-          if (halfOnly) bestHalf = halfOnly;
+          if (halfOnly) pushTopCandidate(halfList, halfOnly, 3);
           const remH = Math.floor(MAX_DABS - n0 * 0.5 + 1e-9);
           if (remH >= 1) {
             for (const add of getAllCombos(remH)) {
               const fv = hv.map((v, i) => v + add[i]);
               const ops = [{ type: 'HALF' }, ...buildOpsFromVec(paints, add)];
               const cand = evalCandidate(fv, ops, true);
-              if (cand && isBetter(cand, bestHalf)) bestHalf = cand;
+              if (!cand) continue;
+              if (halfList.length < 3 || isBetter(cand, halfList[halfList.length - 1])) {
+                pushTopCandidate(halfList, cand, 3);
+              }
             }
           }
         }
       }
 
-      const best = (allowHalf && isBetter(bestHalf, bestNoHalf)) ? bestHalf : bestNoHalf;
+      const bestNoHalf = noHalfList[0] || null;
+      const bestHalf = halfList[0] || null;
+
+      // Combine into up to 5 distinct ranked solutions (always keep best integer & best half when present)
+      const solutions = [];
+      const addSol = (cand) => {
+        if (!cand) return;
+        const k = vecKey(cand.finalVec);
+        if (solutions.some(x => vecKey(x.finalVec) === k)) return;
+        solutions.push(cand);
+      };
+      // Prefer integer solutions first when within 2 points of a half-dab solution
+      if (bestNoHalf) addSol(bestNoHalf);
+      if (bestHalf && (!bestNoHalf || isBetter(bestHalf, bestNoHalf))) addSol(bestHalf);
+      noHalfList.slice(1).forEach(c => { if (solutions.length < 5) addSol(c); });
+      halfList.forEach(c => { if (solutions.length < 5) addSol(c); });
+
+      // Sort display order: score desc, pure integer before half-dab on ties or near-ties?
+      // Keep best integer first when score >= 95 and half-dab isn't vastly higher; otherwise score desc.
+      solutions.sort((a, b) => {
+        if (a.score !== b.score) return b.score - a.score;
+        if (a.usedHalf !== b.usedHalf) return a.usedHalf ? 1 : -1;
+        return a.deltaE - b.deltaE || a.ops - b.ops;
+      });
+
+      let defaultIdx = 0;
+      if (bestNoHalf && bestHalf && bestHalf.score > bestNoHalf.score && bestNoHalf.score >= 95) {
+        const idxInt = solutions.findIndex(s => !s.usedHalf);
+        if (idxInt >= 0) defaultIdx = idxInt;
+      }
+
+      const best = solutions[defaultIdx] || bestNoHalf || bestHalf;
       const alt = best === bestHalf ? bestNoHalf : bestHalf;
-      return { best, alt, ms: performance.now() - t0 };
+      return { best, alt, solutions, defaultIdx, ms: performance.now() - t0 };
     };
 
     // --- UI State ---
     const state = {
       targetHex: '#BC8AAA',
       mode: 'base',
-      allowHalf: true,
       showSteps: false,
       customHexes: ORIG9.map(p => p.hex.toUpperCase()),
       slabVec: new Array(9).fill(0),
       lastSolution: null,
       currentPaints: [],
+      selectedSolIdx: 0,
     };
 
     const buildPaintObjects = () => {
@@ -790,7 +892,8 @@
           desc: `已依「自選題目」演算法還原 ${state.targetHex} 專屬的 9 罐顏料（${res.half ? '此題需使用 ½ 倒掉一半才能 100%' : '此題可直接整數調出 100%'}）。`,
         };
       }
-      if (state.mode === 'summer' || state.mode === 'autumn') {
+      if (['spring', 'summer', 'autumn', 'winter'].includes(state.mode)) {
+        const labelMap = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
         const list = SEASON_FIXED_LIST[state.mode];
         const paints = list.map((h, i) => {
           const rgb = hex2rgb(h);
@@ -800,7 +903,7 @@
         return {
           paints,
           pickHint: null,
-          desc: `使用遊戲固定寫死的「${state.mode === 'summer' ? '夏' : '秋'}」個人色彩 9 罐顏料。`,
+          desc: `使用遊戲固定生成的「${labelMap[state.mode]}」個人色彩 9 罐顏料（已依色相排序）。`,
         };
       }
       // custom
@@ -961,57 +1064,54 @@
       });
     };
 
-    const renderAndSolve = () => {
-      const { paints, pickHint, desc } = buildPaintObjects();
-      state.currentPaints = paints;
-      document.getElementById('paletteDesc').textContent = desc;
+    const renderModePillDots = () => {
+      const modeHexes = {
+        base: JAR_ORDER.map(i => ORIG9[i].hex),
+        pick: pickPaints(state.targetHex).list,
+        spring: SEASON_FIXED_LIST.spring,
+        summer: SEASON_FIXED_LIST.summer,
+        autumn: SEASON_FIXED_LIST.autumn,
+        winter: SEASON_FIXED_LIST.winter,
+        custom: state.customHexes,
+      };
+      document.querySelectorAll('.pill-dots').forEach(el => {
+        const m = el.dataset.dotsFor;
+        const hexes = modeHexes[m] || [];
+        el.innerHTML = hexes.map(h => `<span class="pill-dot" style="background:${h}" title="${h}"></span>`).join('');
+      });
+    };
 
-      const tRgb = hex2rgb(state.targetHex);
-      const tName = closestName(tRgb);
-      document.getElementById('hexMeta').textContent = `最接近色名：${tName.zh}（${tName.en}）`;
-      document.getElementById('targetSwatch').style.background = state.targetHex;
-      document.getElementById('targetHexLabel').textContent = state.targetHex;
-      document.getElementById('targetHexLabel').className =
-        'font-mono text-sm font-bold mt-1 ' + (isLight(tRgb) ? 'text-stone-900' : 'text-white drop-shadow');
-
-      renderJars(paints);
-
-      const { best, alt, ms } = solve(state.targetHex, paints, state.slabVec, state.allowHalf, pickHint);
-      state.lastSolution = { best, alt, paints };
-
-      document.getElementById('perfMeta').textContent = `${ms.toFixed(1)} ms`;
-
-      if (!best) return;
-
-      const pRgb = hex2rgb(best.mixHex);
-      document.getElementById('predSwatch').style.background = best.mixHex;
-      document.getElementById('predHexLabel').textContent = best.mixHex;
+    const renderSelectedSolution = (sol, paints) => {
+      if (!sol) return;
+      const pRgb = hex2rgb(sol.mixHex);
+      document.getElementById('predSwatch').style.background = sol.mixHex;
+      document.getElementById('predHexLabel').textContent = sol.mixHex;
       document.getElementById('predHexLabel').className =
         'font-mono text-sm font-bold mt-1 ' + (isLight(pRgb) ? 'text-stone-900' : 'text-white drop-shadow');
 
-      document.getElementById('scoreVal').textContent = `${best.score}%`;
-      document.getElementById('deVal').textContent = best.deltaE.toFixed(2);
-      document.getElementById('opsVal').textContent = `${Number(best.totalDabs.toFixed(1))} / ${best.ops}`;
+      document.getElementById('scoreVal').textContent = `${sol.score}%`;
+      document.getElementById('deVal').textContent = sol.deltaE.toFixed(2);
+      document.getElementById('opsVal').textContent = `${Number(sol.totalDabs.toFixed(1))} / ${sol.ops}`;
 
       const badge = document.getElementById('statusBadge');
-      if (best.score === 100) {
+      if (sol.score === 100) {
         badge.textContent = '100% 完全吻合';
         badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
-      } else if (best.score >= 98) {
-        badge.textContent = `${best.score}% 極高分近似`;
+      } else if (sol.score >= 98) {
+        badge.textContent = `${sol.score}% 極高分近似`;
         badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800';
       } else {
-        badge.textContent = `${best.score}% 最佳逼近`;
+        badge.textContent = `${sol.score}% 最佳逼近`;
         badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
       }
 
-      document.getElementById('halfNotice').classList.toggle('hidden', !best.usedHalf);
+      document.getElementById('halfNotice').classList.toggle('hidden', !sol.usedHalf);
 
       const orderedForPos = state.mode === 'base' ? JAR_ORDER : paints.map((_, i) => i);
       const recipeList = document.getElementById('recipeList');
       recipeList.innerHTML = '';
       paints.forEach((p, i) => {
-        const amt = best.finalVec[i];
+        const amt = sol.finalVec[i];
         if (!amt) return;
         const posNum = orderedForPos.indexOf(i) + 1;
         const chip = document.createElement('div');
@@ -1027,13 +1127,13 @@
         recipeList.appendChild(chip);
       });
 
-      document.getElementById('reasoningText').textContent = generateReasoning(state.targetHex, best, paints);
+      document.getElementById('reasoningText').textContent = generateReasoning(state.targetHex, sol, paints);
 
       const stepsWrap = document.getElementById('stepsWrap');
       stepsWrap.classList.toggle('hidden', !state.showSteps);
       const stepsList = document.getElementById('stepsList');
       stepsList.innerHTML = '';
-      const compact = formatOpsCompact(best.operations);
+      const compact = formatOpsCompact(sol.operations);
       compact.split(' → ').forEach((step, idx, arr) => {
         const pill = document.createElement('span');
         pill.className = step.includes('倒掉一半')
@@ -1048,22 +1148,84 @@
           stepsList.appendChild(arrSpan);
         }
       });
+    };
 
+    const renderSolutionsList = (solutions, paints) => {
       const altWrap = document.getElementById('altWrap');
-      if (alt && alt.score > 0) {
-        altWrap.classList.remove('hidden');
-        const label = alt.usedHalf ? '若使用「½ 倒掉一半」' : '若不使用「½ 倒掉一半」';
-        const usedStr = paints
-          .map((p, i) => alt.finalVec[i] > 0 ? `${p.name} ×${alt.finalVec[i]}` : null)
-          .filter(Boolean)
-          .join('、');
-        document.getElementById('altContent').innerHTML = `
-          <span><strong>${label}</strong>：預測 <strong>${alt.score}%</strong>（${alt.mixHex}, ΔE=${alt.deltaE.toFixed(2)}）</span>
-          <span class="font-mono text-stone-500">${usedStr}</span>
-        `;
-      } else {
+      const listEl = document.getElementById('solutionsList');
+      if (!solutions || solutions.length <= 1) {
         altWrap.classList.add('hidden');
+        return;
       }
+      altWrap.classList.remove('hidden');
+      listEl.innerHTML = '';
+      const orderedForPos = state.mode === 'base' ? JAR_ORDER : paints.map((_, i) => i);
+
+      solutions.forEach((sol, idx) => {
+        const isActive = idx === state.selectedSolIdx;
+        const usedParts = paints
+          .map((p, i) => sol.finalVec[i] > 0 ? { pos: orderedForPos.indexOf(i) + 1, name: p.name, hex: p.hex, amt: sol.finalVec[i] } : null)
+          .filter(Boolean)
+          .sort((a, b) => b.amt - a.amt || a.pos - b.pos);
+
+        const tagHtml = sol.usedHalf
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">含 ½ 倒掉一半</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">純整數・免倒</span>';
+
+        const chipsHtml = usedParts.map(u =>
+          `<span class="inline-flex items-center gap-1 text-[11px] text-stone-700 bg-white border border-stone-200/80 rounded-full px-2 py-0.5"><span class="w-2.5 h-2.5 rounded-full border border-black/15" style="background:${u.hex}"></span>${u.name}×${u.amt}</span>`
+        ).join('');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `sol-card w-full text-left rounded-xl border border-stone-200 bg-white hover:bg-stone-50 px-3 py-2.5 flex flex-col gap-1.5 cursor-pointer ${isActive ? 'active' : ''}`;
+        btn.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md border border-black/15 shrink-0" style="background:${sol.mixHex}"></span>
+              <span class="text-sm font-extrabold text-stone-900">${sol.score}%</span>
+              <span class="font-mono text-[11px] text-stone-500">${sol.mixHex}</span>
+              <span class="font-mono text-[11px] text-stone-400">ΔE=${sol.deltaE.toFixed(2)}</span>
+              ${tagHtml}
+            </div>
+            <span class="text-[11px] font-mono text-stone-500">${Number(sol.totalDabs.toFixed(1))}份 / ${sol.ops}步</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1">${chipsHtml}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedSolIdx = idx;
+          renderSelectedSolution(sol, paints);
+          renderSolutionsList(solutions, paints);
+        });
+        listEl.appendChild(btn);
+      });
+    };
+
+    const renderAndSolve = () => {
+      const { paints, pickHint, desc } = buildPaintObjects();
+      state.currentPaints = paints;
+      document.getElementById('paletteDesc').textContent = desc;
+      renderModePillDots();
+
+      const tRgb = hex2rgb(state.targetHex);
+      const tName = closestName(tRgb);
+      document.getElementById('hexMeta').textContent = `最接近色名：${tName.zh}（${tName.en}）`;
+      document.getElementById('targetSwatch').style.background = state.targetHex;
+      document.getElementById('targetHexLabel').textContent = state.targetHex;
+      document.getElementById('targetHexLabel').className =
+        'font-mono text-sm font-bold mt-1 ' + (isLight(tRgb) ? 'text-stone-900' : 'text-white drop-shadow');
+
+      renderJars(paints);
+
+      const { best, alt, solutions, defaultIdx, ms } = solve(state.targetHex, paints, state.slabVec, pickHint);
+      state.lastSolution = { best, alt, solutions, paints };
+      state.selectedSolIdx = defaultIdx || 0;
+
+      document.getElementById('perfMeta').textContent = `${ms.toFixed(1)} ms`;
+
+      const activeSol = (solutions && solutions[state.selectedSolIdx]) || best;
+      renderSelectedSolution(activeSol, paints);
+      renderSolutionsList(solutions, paints);
     };
 
     // --- Event Listeners ---
@@ -1120,11 +1282,6 @@
         });
       });
 
-      document.getElementById('allowHalfChk').addEventListener('change', (e) => {
-        state.allowHalf = e.target.checked;
-        renderAndSolve();
-      });
-
       document.getElementById('toggleStepsBtn').addEventListener('click', (e) => {
         state.showSteps = !state.showSteps;
         e.target.textContent = state.showSteps ? '隱藏詳細步驟' : '顯示詳細步驟';
@@ -1167,6 +1324,464 @@
         try { document.execCommand('copy'); showToast('已複製配方！'); } catch (e) { showToast('複製失敗，請手動選取'); }
         ta.remove();
       };
+
+      // --- Screenshot 9-paint auto-extractor ---
+      const samplerState = {
+        img: null,
+        cropY: 0,
+        cropH: 0,
+        srcW: 0,
+        srcH: 0,
+        points: [], // [{x, y, r}] in full-image coords
+        activeSlot: 0,
+        fullCanvas: document.createElement('canvas'),
+      };
+
+      const median = (arr) => {
+        if (!arr.length) return 128;
+        const sorted = arr.slice().sort((a, b) => a - b);
+        const mid = sorted.length >> 1;
+        return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+      };
+
+      const sampleFlatDotHex = (ctx, imgW, imgH, cx, cy, r) => {
+        const rad = Math.max(2, Math.round(r * 0.48));
+        const x0 = Math.max(0, Math.floor(cx - rad));
+        const y0 = Math.max(0, Math.floor(cy - rad));
+        const w = Math.max(1, Math.min(imgW - x0, rad * 2 + 1));
+        const h = Math.max(1, Math.min(imgH - y0, rad * 2 + 1));
+        const data = ctx.getImageData(x0, y0, w, h).data;
+        const rs = [], gs = [], bs = [];
+        for (let i = 0; i < data.length; i += 4) { rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]); }
+        return toHex([median(rs) / 255, median(gs) / 255, median(bs) / 255]);
+      };
+
+      const sampleBlobMedianHex = (ctx, imgW, imgH, cx, cy, r) => {
+        const rad = Math.max(4, Math.round(r));
+        const x0 = Math.max(0, Math.floor(cx - rad));
+        const y0 = Math.max(0, Math.floor(cy - rad));
+        const x1 = Math.min(imgW - 1, Math.ceil(cx + rad));
+        const y1 = Math.min(imgH - 1, Math.ceil(cy + rad));
+        const w = Math.max(1, x1 - x0 + 1);
+        const h = Math.max(1, y1 - y0 + 1);
+        const data = ctx.getImageData(x0, y0, w, h).data;
+
+        const samples = [];
+        for (let py = y0; py <= y1; py++) {
+          for (let px = x0; px <= x1; px++) {
+            const dx = px - cx, dy = py - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist < rad * 0.22 || dist > rad * 0.68) continue;
+            const off = ((py - y0) * w + (px - x0)) * 4;
+            const cr = data[off], cg = data[off + 1], cb = data[off + 2];
+            const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb;
+            samples.push({ r: cr, g: cg, b: cb, lum });
+          }
+        }
+        if (samples.length < 8) {
+          const px = Math.max(0, Math.min(imgW - 1, Math.round(cx)));
+          const py = Math.max(0, Math.min(imgH - 1, Math.round(cy)));
+          const d = ctx.getImageData(px, py, 1, 1).data;
+          return toHex([d[0] / 255, d[1] / 255, d[2] / 255]);
+        }
+
+        samples.sort((a, b) => a.lum - b.lum);
+        // Trim bottom shadow (20%) and top glossy specular highlight (30%)
+        const lo = Math.floor(samples.length * 0.20);
+        const hi = Math.max(lo + 1, Math.ceil(samples.length * 0.70));
+        const mid = samples.slice(lo, hi);
+        const mr = median(mid.map(p => p.r));
+        const mg = median(mid.map(p => p.g));
+        const mb = median(mid.map(p => p.b));
+        return toHex([mr / 255, mg / 255, mb / 255]);
+      };
+
+      const snapToGamePalette = (rawHex, slotIdx) => {
+        const snapOn = document.getElementById('snapNamesChk').checked;
+        if (!snapOn) return rawHex;
+        const rgb = hex2rgb(rawHex);
+        const L = lab(rgb);
+        // In game custom/all palettes, slot #8 (idx 7) is usually White and #9 (idx 8) is Black
+        if (slotIdx === 7 && L[0] > 78) return ORIG9[4].hex.toUpperCase();
+        if (slotIdx === 8 && L[0] < 32) return ORIG9[7].hex.toUpperCase();
+        // Otherwise snap to closest color in NAMES if within ΔE < 18 (also handles iOS Display P3 screenshot shifts) (removes lightPx shading & compression drift)
+        let best = null, bd = Infinity;
+        for (const n of NAMES) {
+          if (!n.lab) n.lab = lab(hex2rgb(n.hex));
+          const d = dELab(L, n.lab);
+          if (d < bd) { bd = d; best = n; }
+        }
+        return (best && bd < 18) ? best.hex.toUpperCase() : rawHex;
+      };
+
+      const detectNinePaintBlobs = (fullCanvas) => {
+        const W = fullCanvas.width, H = fullCanvas.height;
+        const dw = Math.min(260, W);
+        const scale = dw / W;
+        const dh = Math.round(H * scale);
+        const off = document.createElement('canvas');
+        off.width = dw; off.height = dh;
+        const octx = off.getContext('2d');
+        octx.drawImage(fullCanvas, 0, 0, dw, dh);
+        const imgData = octx.getImageData(0, 0, dw, dh).data;
+
+        const findComponents = (yStart, yEnd, br, bg, bb, thr, minA, maxA) => {
+          const mask = new Uint8Array(dw * dh);
+          for (let y = yStart; y < yEnd; y++) {
+            for (let x = 2; x < dw - 2; x++) {
+              const idx = (y * dw + x) * 4;
+              const d = Math.hypot(imgData[idx] - br, imgData[idx + 1] - bg, imgData[idx + 2] - bb);
+              if (d > thr) mask[y * dw + x] = 1;
+            }
+          }
+          const visited = new Uint8Array(dw * dh);
+          const blobs = [];
+          for (let y = yStart; y < yEnd; y++) {
+            for (let x = 2; x < dw - 2; x++) {
+              const start = y * dw + x;
+              if (!mask[start] || visited[start]) continue;
+              const stack = [start];
+              visited[start] = 1;
+              let cnt = 0, sx = 0, sy = 0, minX = x, maxX = x, minY = y, maxY = y;
+              while (stack.length) {
+                const cur = stack.pop();
+                const cy = Math.floor(cur / dw);
+                const cx = cur - cy * dw;
+                cnt++; sx += cx; sy += cy;
+                if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+                if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+                for (const n of [cur - 1, cur + 1, cur - dw, cur + dw]) {
+                  if (n >= 0 && n < dw * dh && mask[n] && !visited[n]) {
+                    const ny = Math.floor(n / dw);
+                    if (ny >= yStart && ny < yEnd) { visited[n] = 1; stack.push(n); }
+                  }
+                }
+              }
+              const bw = maxX - minX + 1, bh = maxY - minY + 1;
+              const ratio = bw / Math.max(1, bh);
+              if (cnt >= minA && cnt <= maxA && ratio >= 0.65 && ratio <= 1.45) {
+                blobs.push({
+                  cx: (sx / cnt) / scale,
+                  cy: (sy / cnt) / scale,
+                  r: (Math.min(bw, bh) * 0.45) / scale,
+                  area: cnt,
+                });
+              }
+            }
+          }
+          return blobs;
+        };
+
+        // Pass 1: Detect 9 flat dots in a single horizontal row (e.g. cropped "自己決定題目" modal screenshot)
+        const my0 = Math.floor(dh * 0.50);
+        const my1 = Math.floor(dh * 0.98);
+        const yBgSamples = [];
+        for (let y = Math.floor(dh * 0.62); y < Math.floor(dh * 0.92); y += 3) {
+          for (let x = Math.floor(dw * 0.78); x < Math.floor(dw * 0.92); x += 3) {
+            const idx = (y * dw + x) * 4;
+            yBgSamples.push([imgData[idx], imgData[idx + 1], imgData[idx + 2]]);
+          }
+        }
+        if (yBgSamples.length > 0) {
+          const ybr = median(yBgSamples.map(c => c[0]));
+          const ybg = median(yBgSamples.map(c => c[1]));
+          const ybb = median(yBgSamples.map(c => c[2]));
+          for (const thr of [14, 20, 26]) {
+            const dots = findComponents(my0, my1, ybr, ybg, ybb, thr, Math.max(16, Math.round(dw * dh * 0.0012)), Math.round(dw * dh * 0.035));
+            // Check for a single clean horizontal row of 9 dots
+            dots.sort((a, b) => a.cy - b.cy);
+            const dotRows = [];
+            for (const d of dots) {
+              const tol = Math.max(14, H * 0.04);
+              const row = dotRows.find(r => Math.abs(r.avgY - d.cy) < tol);
+              if (row) { row.items.push(d); row.avgY = row.items.reduce((a, q) => a + q.cy, 0) / row.items.length; }
+              else dotRows.push({ avgY: d.cy, items: [d] });
+            }
+            const hit9 = dotRows.find(r => r.items.length === 9);
+            if (hit9) {
+              const sorted9 = hit9.items.slice().sort((a, b) => a.cx - b.cx);
+              const medY = median(sorted9.map(p => p.cy));
+              const medR = median(sorted9.map(p => p.r));
+              return { points: sorted9.map(p => ({ x: p.cx, y: medY, r: medR })), autoOk: true, isFlatModal: true };
+            }
+          }
+        }
+
+        const yStart = Math.floor(dh * 0.65);
+        const yEnd = Math.floor(dh * 0.94);
+
+        // Estimate background color from outer edges of scan band
+        const bgR = [], bgG = [], bgB = [];
+        for (let y = yStart; y < yEnd; y += 2) {
+          for (const x of [2, 6, dw - 7, dw - 3]) {
+            const idx = (y * dw + x) * 4;
+            bgR.push(imgData[idx]); bgG.push(imgData[idx + 1]); bgB.push(imgData[idx + 2]);
+          }
+        }
+        const br = median(bgR), bg = median(bgG), bb = median(bgB);
+
+        const minArea = Math.max(18, Math.round(dw * dw * 0.0008));
+        const maxArea = Math.round(dw * dw * 0.025);
+
+        const alignRowY = (items) => {
+          const medY = median(items.map(p => p.y));
+          const medR = median(items.map(p => p.r));
+          return items.map(p => ({ x: p.x, y: medY, r: medR }));
+        };
+
+        // Try multiple distance thresholds so drop shadows never merge the top 5 jars with the white slab border
+        for (const thr of [28, 22, 35, 18]) {
+          const mask = new Uint8Array(dw * dh);
+          for (let y = yStart; y < yEnd; y++) {
+            for (let x = 2; x < dw - 2; x++) {
+              const idx = (y * dw + x) * 4;
+              const d = Math.hypot(imgData[idx] - br, imgData[idx + 1] - bg, imgData[idx + 2] - bb);
+              if (d > thr) mask[y * dw + x] = 1;
+            }
+          }
+
+          const visited = new Uint8Array(dw * dh);
+          const blobs = [];
+          for (let y = yStart; y < yEnd; y++) {
+            for (let x = 2; x < dw - 2; x++) {
+              const start = y * dw + x;
+              if (!mask[start] || visited[start]) continue;
+              const stack = [start];
+              visited[start] = 1;
+              let cnt = 0, sx = 0, sy = 0, minX = x, maxX = x, minY = y, maxY = y;
+              while (stack.length) {
+                const cur = stack.pop();
+                const cy = Math.floor(cur / dw);
+                const cx = cur - cy * dw;
+                cnt++; sx += cx; sy += cy;
+                if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+                if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+                for (const n of [cur - 1, cur + 1, cur - dw, cur + dw]) {
+                  if (n >= 0 && n < dw * dh && mask[n] && !visited[n]) {
+                    const ny = Math.floor(n / dw);
+                    if (ny >= yStart && ny < yEnd) { visited[n] = 1; stack.push(n); }
+                  }
+                }
+              }
+              const bw = maxX - minX + 1, bh = maxY - minY + 1;
+              const ratio = bw / Math.max(1, bh);
+              if (cnt >= minArea && cnt <= maxArea && ratio >= 0.6 && ratio <= 1.55) {
+                blobs.push({
+                  cx: (sx / cnt) / scale,
+                  cy: (sy / cnt) / scale,
+                  r: (Math.min(bw, bh) * 0.45) / scale,
+                  area: cnt,
+                });
+              }
+            }
+          }
+
+          blobs.sort((a, b) => a.cy - b.cy);
+          const rows = [];
+          for (const b of blobs) {
+            const tol = Math.max(20, H * 0.025);
+            const row = rows.find(r => Math.abs(r.avgY - b.cy) < tol);
+            if (row) {
+              row.items.push(b);
+              row.avgY = row.items.reduce((acc, q) => acc + q.cy, 0) / row.items.length;
+            } else {
+              rows.push({ avgY: b.cy, items: [b] });
+            }
+          }
+
+          for (let i = 0; i < rows.length - 1; i++) {
+            const top = rows[i].items.slice().sort((a, b) => a.cx - b.cx);
+            const bot = rows[i + 1].items.slice().sort((a, b) => a.cx - b.cx);
+            if (top.length === 5 && bot.length === 4) {
+              const pTop = alignRowY(top.map(b => ({ x: b.cx, y: b.cy, r: b.r })));
+              const pBot = alignRowY(bot.map(b => ({ x: b.cx, y: b.cy, r: b.r })));
+              return { points: [...pTop, ...pBot], autoOk: true };
+            }
+            if (top.length === 5 && bot.length >= 2 && bot.length <= 3) {
+              const dx = (top[4].cx - top[0].cx) / 4;
+              const rAvg = median(top.map(b => b.r));
+              const botY = median(bot.map(b => b.cy));
+              if (dx > rAvg * 1.6 && botY - rows[i].avgY > rAvg * 1.5 && botY - rows[i].avgY < rAvg * 5) {
+                const expBot = [0, 1, 2, 3].map(c => ({ x: top[0].cx + (c + 0.5) * dx, y: botY, r: rAvg }));
+                for (const b of bot) {
+                  let bestK = 0, bestD = Infinity;
+                  expBot.forEach((e, k) => { const d = Math.abs(e.x - b.cx); if (d < bestD) { bestD = d; bestK = k; } });
+                  if (bestD < dx * 0.45) expBot[bestK] = { x: b.cx, y: botY, r: rAvg };
+                }
+                const pTop = alignRowY(top.map(b => ({ x: b.cx, y: b.cy, r: b.r })));
+                return { points: [...pTop, ...expBot], autoOk: true };
+              }
+            }
+          }
+        }
+
+        // Default geometric template (5+4 grid in lower area)
+        const rEst = Math.min(W, H) * 0.032;
+        const pts = [];
+        for (let c = 0; c < 5; c++) pts.push({ x: W * (0.28 + c * 0.11), y: H * 0.79, r: rEst });
+        for (let c = 0; c < 4; c++) pts.push({ x: W * (0.335 + c * 0.11), y: H * 0.87, r: rEst });
+        return { points: pts, autoOk: false };
+      };
+
+      const renderSamplerSlotBar = () => {
+        const bar = document.getElementById('samplerSlotBar');
+        bar.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+          const hex = state.customHexes[i];
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-mono font-bold border transition ' +
+            (samplerState.activeSlot === i
+              ? 'bg-stone-900 text-white border-stone-900'
+              : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-100');
+          b.innerHTML = `<span class="w-3 h-3 rounded-full border border-black/15" style="background:${hex}"></span><span>#${i + 1}</span>`;
+          b.addEventListener('click', () => {
+            samplerState.activeSlot = i;
+            renderSamplerSlotBar();
+            drawSamplerCanvas();
+          });
+          bar.appendChild(b);
+        }
+      };
+
+      const drawSamplerCanvas = () => {
+        const sc = document.getElementById('samplerCanvas');
+        const ctx = sc.getContext('2d');
+        const fc = samplerState.fullCanvas;
+        const { cropY, cropH } = samplerState;
+        const dispW = Math.min(680, fc.width);
+        const dispScale = dispW / fc.width;
+        const dispH = Math.round(cropH * dispScale);
+        sc.width = dispW; sc.height = dispH;
+        ctx.drawImage(fc, 0, cropY, fc.width, cropH, 0, 0, dispW, dispH);
+
+        samplerState.points.forEach((pt, idx) => {
+          const dx = pt.x * dispScale;
+          const dy = (pt.y - cropY) * dispScale;
+          const dr = Math.max(10, pt.r * dispScale);
+          const isAct = samplerState.activeSlot === idx;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+          ctx.strokeStyle = isAct ? '#f59e0b' : 'rgba(255,255,255,0.95)';
+          ctx.lineWidth = isAct ? 3 : 2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(dx, dy, dr + 1.5, 0, Math.PI * 2);
+          ctx.strokeStyle = isAct ? '#1f2328' : 'rgba(0,0,0,0.45)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = isAct ? '#f59e0b' : '#1f2328';
+          ctx.beginPath();
+          ctx.arc(dx - dr * 0.72, dy - dr * 0.72, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = isAct ? '#1f2328' : '#ffffff';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(idx + 1), dx - dr * 0.72, dy - dr * 0.72 + 0.5);
+          ctx.restore();
+        });
+      };
+
+      const processScreenshotFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const fc = samplerState.fullCanvas;
+            const maxW = 900;
+            const scale = Math.min(1, maxW / img.width);
+            fc.width = Math.round(img.width * scale);
+            fc.height = Math.round(img.height * scale);
+            const fctx = fc.getContext('2d');
+            fctx.drawImage(img, 0, 0, fc.width, fc.height);
+
+            const detectedResult = detectNinePaintBlobs(fc);
+            const { points, autoOk, isFlatModal } = detectedResult;
+            samplerState.points = points;
+            const minY = Math.min(...points.map(p => p.y - p.r * 2.2));
+            const maxY = Math.max(...points.map(p => p.y + p.r * 2.2));
+            if (isFlatModal) {
+              samplerState.cropY = Math.max(0, Math.floor(minY - 12));
+              samplerState.cropH = Math.min(fc.height - samplerState.cropY, Math.ceil(maxY - minY + 24));
+            } else {
+              samplerState.cropY = Math.max(0, Math.floor(Math.min(minY, fc.height * 0.68)));
+              samplerState.cropH = Math.min(fc.height - samplerState.cropY, Math.ceil(Math.max(maxY, fc.height * 0.96) - samplerState.cropY));
+            }
+            samplerState.isFlatModal = !!isFlatModal;
+            samplerState.rawHexes = points.map(p =>
+              isFlatModal
+                ? sampleFlatDotHex(fctx, fc.width, fc.height, p.x, p.y, p.r)
+                : sampleBlobMedianHex(fctx, fc.width, fc.height, p.x, p.y, p.r)
+            );
+            const hexes = samplerState.rawHexes.map((h, idx) => snapToGamePalette(h, idx));
+            state.customHexes = hexes;
+            state.mode = 'custom';
+            state.slabVec = new Array(9).fill(0);
+            document.querySelectorAll('.mode-pill').forEach(x => x.classList.toggle('active', x.dataset.mode === 'custom'));
+
+            document.getElementById('samplerPanel').classList.remove('hidden');
+            document.getElementById('samplerStatus').textContent = autoOk
+              ? '已自動偵測 9 罐顏料並填入「自訂 9 色」！若某顆反光偏色，點選下方編號再點截圖即可微調。'
+              : '未精準鎖定全部 9 罐，已放置預設網格。請依序點選編號 #1～#9 再點截圖對應顏料球取色。';
+
+            renderAndSolve();
+            renderSamplerSlotBar();
+            drawSamplerCanvas();
+            showToast(autoOk ? '已自動抓取 9 罐顏料色碼！' : '已載入截圖，請點選位置微調取色');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      document.getElementById('uploadImgBtn').addEventListener('click', () => {
+        document.getElementById('screenshotInput').click();
+      });
+
+      document.getElementById('screenshotInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) processScreenshotFile(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('snapNamesChk').addEventListener('change', () => {
+        if (!samplerState.rawHexes) return;
+        state.customHexes = samplerState.rawHexes.map((h, idx) => snapToGamePalette(h, idx));
+        renderAndSolve();
+        renderSamplerSlotBar();
+        drawSamplerCanvas();
+      });
+
+      document.getElementById('closeSamplerBtn').addEventListener('click', () => {
+        document.getElementById('samplerPanel').classList.add('hidden');
+      });
+
+      document.getElementById('samplerCanvas').addEventListener('click', (e) => {
+        const sc = e.currentTarget;
+        const rect = sc.getBoundingClientRect();
+        const dispScale = sc.width / samplerState.fullCanvas.width;
+        const x = ((e.clientX - rect.left) * (sc.width / rect.width)) / dispScale;
+        const y = ((e.clientY - rect.top) * (sc.height / rect.height)) / dispScale + samplerState.cropY;
+        const slot = samplerState.activeSlot;
+        const r = samplerState.points[slot]?.r || Math.min(samplerState.fullCanvas.width, samplerState.fullCanvas.height) * 0.03;
+
+        samplerState.points[slot] = { x, y, r };
+        const fctx = samplerState.fullCanvas.getContext('2d');
+        const rawH = sampleBlobMedianHex(fctx, samplerState.fullCanvas.width, samplerState.fullCanvas.height, x, y, r);
+        if (!samplerState.rawHexes) samplerState.rawHexes = state.customHexes.slice();
+        samplerState.rawHexes[slot] = rawH;
+        state.customHexes[slot] = snapToGamePalette(rawH, slot);
+        samplerState.activeSlot = (slot + 1) % 9;
+        renderAndSolve();
+        renderSamplerSlotBar();
+        drawSamplerCanvas();
+      });
 
       renderAndSolve();
     };
