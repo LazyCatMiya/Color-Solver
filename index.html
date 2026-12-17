@@ -301,6 +301,72 @@
       </div>
     </section>
 
+    <!-- Interactive Mixing Direction Navigator (HS Wheel aligned to target L* + L* bar + RGB gap + Next Drop) -->
+    <section id="navSection" class="swatch-card bg-white p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-stone-900">調色方向導航（色輪 × 明度條 × RGB 差值）</h2>
+          <p id="navSubtitle" class="text-xs text-stone-500 mt-0.5">點擊上方顏料罐即可即時追蹤「目前盤面 → 目標色」的方向，不用憑感覺猜。</p>
+        </div>
+        <label class="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 cursor-pointer select-none bg-stone-50 px-2.5 py-1 rounded-full border border-stone-200">
+          <input id="navAlignVChk" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-stone-900" />
+          色輪背景對齊目標明度
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- HS Color Wheel -->
+        <div class="lg:col-span-5 rounded-2xl border border-stone-200 bg-stone-50/60 p-3 flex flex-col items-center justify-between gap-2">
+          <div class="w-full flex items-center justify-between text-[11px] font-semibold text-stone-500">
+            <span>HS 色輪（角度=色相・外圈=鮮豔・中心=灰）</span>
+            <span id="navWheelVLabel" class="font-mono text-stone-400"></span>
+          </div>
+          <canvas id="navWheelCanvas" class="w-full max-w-[300px] aspect-square block"></canvas>
+          <div class="w-full flex flex-wrap items-center justify-center gap-3 text-[11px] text-stone-600 pt-1 border-t border-stone-200/70">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rotate-45 inline-block border-2 border-amber-500 bg-amber-100"></span>目標色</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block border-2 border-stone-900 bg-stone-300"></span>目前盤面</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block border-2 border-emerald-600 bg-emerald-100"></span>加下一滴後</span>
+            <span class="inline-flex items-center gap-1 text-stone-400">細虛線=比目標暗・白框=較亮</span>
+          </div>
+        </div>
+
+        <!-- Lightness L* vertical bar -->
+        <div class="lg:col-span-2 rounded-2xl border border-stone-200 bg-stone-50/60 p-3 flex flex-col items-center justify-between gap-2">
+          <div class="text-[11px] font-semibold text-stone-500 text-center">明度 L*</div>
+          <div class="relative w-12 flex-1 min-h-[190px] rounded-xl border border-stone-300 overflow-visible" style="background:linear-gradient(to bottom, #ffffff 0%, #808080 50%, #141414 100%);">
+            <div id="navLWhite" class="absolute -left-2 -right-2 h-[1px] bg-stone-400/70 pointer-events-none"></div>
+            <div id="navLBlack" class="absolute -left-2 -right-2 h-[1px] bg-stone-400/70 pointer-events-none"></div>
+            <div id="navLTgt" class="absolute -left-1.5 -right-1.5 h-[3px] bg-amber-500 rounded-full shadow-sm">
+              <span id="navLTgtLbl" class="absolute left-full ml-1.5 -top-2.5 text-[10px] font-mono font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded px-1 whitespace-nowrap"></span>
+            </div>
+            <div id="navLCur" class="hidden absolute -left-1.5 -right-1.5 h-[3px] bg-stone-900 rounded-full shadow-sm">
+              <span id="navLCurLbl" class="absolute right-full mr-1.5 -top-2.5 text-[10px] font-mono font-bold text-stone-900 bg-white border border-stone-800 rounded px-1 whitespace-nowrap"></span>
+            </div>
+          </div>
+          <div id="navLHint" class="text-[11px] font-semibold text-stone-600 text-center leading-tight"></div>
+        </div>
+
+        <!-- RGB Gap Bars + Next Drop Recommendations -->
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <div class="rounded-2xl border border-stone-200 bg-stone-50/60 p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-stone-700">RGB 差值（哪條低就補那一色）</span>
+              <span id="navHexCompare" class="text-[11px] font-mono text-stone-500"></span>
+            </div>
+            <div id="navRgbBars" class="space-y-2"></div>
+          </div>
+
+          <div class="rounded-2xl border border-stone-200 bg-stone-50/60 p-3 space-y-2 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-stone-700">下一滴推薦（點擊直接加入盤面）</span>
+              <span id="navCurScoreBadge" class="text-[11px] font-mono font-bold text-stone-500"></span>
+            </div>
+            <div id="navNextDrops" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <footer class="text-center text-[11px] text-stone-400 pb-4">
       本工具僅作個人研究與學習用途，演算法與預設色票分析自公開前端，未連結或提交任何資料至原網站伺服器。
     </footer>
@@ -1201,6 +1267,339 @@
       });
     };
 
+    const rgbToHsv = (rgb) => {
+      const [r, g, b] = rgb;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      let h = 0;
+      if (d > 1e-6) {
+        if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+        else if (mx === g) h = ((b - r) / d + 2) * 60;
+        else h = ((r - g) / d + 4) * 60;
+      }
+      const s = mx === 0 ? 0 : d / mx;
+      return { h, s, v: mx };
+    };
+
+    const drawNavWheel = (paints, targetHex, curHex, nextHex, alignV) => {
+      const canvas = document.getElementById('navWheelCanvas');
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const CSS_SIZE = 300;
+      if (canvas.width !== CSS_SIZE * dpr || canvas.height !== CSS_SIZE * dpr) {
+        canvas.width = CSS_SIZE * dpr;
+        canvas.height = CSS_SIZE * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, CSS_SIZE, CSS_SIZE);
+
+      const cx = CSS_SIZE / 2, cy = CSS_SIZE / 2, R = 122;
+      const tRgb = hex2rgb(targetHex);
+      const tHsv = rgbToHsv(tRgb);
+      const tL = lab(tRgb)[0];
+      const bgV = alignV ? Math.max(0.42, Math.min(0.96, tHsv.v)) : 0.94;
+      document.getElementById('navWheelVLabel').textContent = alignV
+        ? `明度切片 V=${Math.round(bgV * 100)}%`
+        : '標準亮面 V=94%';
+
+      // Draw smooth HS disk
+      const imgData = ctx.createImageData(CSS_SIZE, CSS_SIZE);
+      const data = imgData.data;
+      for (let y = 0; y < CSS_SIZE; y++) {
+        for (let x = 0; x < CSS_SIZE; x++) {
+          const dx = x - cx, dy = y - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > R + 1) continue;
+          const sat = Math.min(1, dist / R);
+          const ang = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+          const hh = ang / 60;
+          const c = bgV * sat;
+          const xv = c * (1 - Math.abs((hh % 2) - 1));
+          const m = bgV - c;
+          let r = 0, g = 0, b = 0;
+          if (hh < 1) { r = c; g = xv; }
+          else if (hh < 2) { r = xv; g = c; }
+          else if (hh < 3) { g = c; b = xv; }
+          else if (hh < 4) { g = xv; b = c; }
+          else if (hh < 5) { r = xv; b = c; }
+          else { r = c; b = xv; }
+          const idx = (y * CSS_SIZE + x) * 4;
+          data[idx] = Math.round((r + m) * 255);
+          data[idx + 1] = Math.round((g + m) * 255);
+          data[idx + 2] = Math.round((b + m) * 255);
+          data[idx + 3] = dist <= R ? 255 : Math.round(Math.max(0, R + 1 - dist) * 255);
+        }
+      }
+      // Put imageData at 1:1 on an offscreen canvas so DPR scaling stays crisp
+      const off = document.createElement('canvas');
+      off.width = CSS_SIZE; off.height = CSS_SIZE;
+      off.getContext('2d').putImageData(imgData, 0, 0);
+      ctx.drawImage(off, 0, 0);
+
+      // Concentric saturation rings
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1;
+      [0.25, 0.5, 0.75].forEach(f => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * f, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.strokeStyle = '#d6d3d1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const pt = (hex) => {
+        const hsv = rgbToHsv(hex2rgb(hex));
+        const rad = hsv.h * Math.PI / 180;
+        return { x: cx + hsv.s * R * Math.cos(rad), y: cy + hsv.s * R * Math.sin(rad), hsv };
+      };
+
+      const pTgt = pt(targetHex);
+      const pCur = curHex ? pt(curHex) : null;
+      const pNext = nextHex ? pt(nextHex) : null;
+
+      // Guide arrow from current -> target, and subtle teal line to next preview
+      if (pCur) {
+        if (pNext) {
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(pCur.x, pCur.y);
+          ctx.lineTo(pNext.x, pNext.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(pCur.x, pCur.y);
+        ctx.lineTo(pTgt.x, pTgt.y);
+        ctx.stroke();
+        const dist = Math.hypot(pTgt.x - pCur.x, pTgt.y - pCur.y);
+        if (dist > 14) {
+          const ang = Math.atan2(pTgt.y - pCur.y, pTgt.x - pCur.x);
+          const ax = pTgt.x - 10 * Math.cos(ang), ay = pTgt.y - 10 * Math.sin(ang);
+          ctx.fillStyle = '#1c1917';
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(ax - 7 * Math.cos(ang - 0.55), ay - 7 * Math.sin(ang - 0.55));
+          ctx.lineTo(ax - 7 * Math.cos(ang + 0.55), ay - 7 * Math.sin(ang + 0.55));
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Plot all 9 paints (visual position #1..#9)
+      const orderedForPos = state.mode === 'base' ? JAR_ORDER : paints.map((_, i) => i);
+      paints.forEach((p, i) => {
+        const pp = pt(p.hex);
+        const pL = lab(p.rgb)[0];
+        const darker = pL < tL - 4;
+        const brighter = pL > tL + 4;
+        const posNum = orderedForPos.indexOf(i) + 1;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pp.x, pp.y, brighter ? 11 : 10, 0, Math.PI * 2);
+        ctx.fillStyle = p.hex;
+        ctx.fill();
+        if (darker) {
+          ctx.setLineDash([3, 2]);
+          ctx.strokeStyle = '#1c1917';
+          ctx.lineWidth = 2;
+        } else {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = isLight(p.hex) ? '#1c1917' : '#ffffff';
+        ctx.font = 'bold 9px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(posNum), pp.x, pp.y + 0.5);
+      });
+
+      // Next-drop preview dot
+      if (pNext) {
+        ctx.beginPath();
+        ctx.arc(pNext.x, pNext.y, 7, 0, Math.PI * 2);
+        ctx.fillStyle = nextHex;
+        ctx.fill();
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      // Current slab marker
+      if (pCur) {
+        ctx.beginPath();
+        ctx.arc(pCur.x, pCur.y, 9.5, 0, Math.PI * 2);
+        ctx.fillStyle = curHex;
+        ctx.fill();
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Target diamond marker
+      ctx.save();
+      ctx.translate(pTgt.x, pTgt.y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = targetHex;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.fillRect(-7, -7, 14, 14);
+      ctx.strokeRect(-7, -7, 14, 14);
+      ctx.restore();
+
+      ctx.restore();
+    };
+
+    const renderNavigator = (paints) => {
+      const tRgb = hex2rgb(state.targetHex);
+      const tL = lab(tRgb)[0];
+      const t255 = tRgb.map(v => Math.round(v * 255));
+      const nSlab = sumVec(state.slabVec);
+      const hasSlab = nSlab > 0;
+      const curRgb = hasSlab ? mixVec(paints, state.slabVec) : null;
+      const curHex = curRgb ? toHex(curRgb).toUpperCase() : null;
+      const curL = curRgb ? lab(curRgb)[0] : null;
+      const curSc = curRgb ? scorePair(tRgb, curRgb) : null;
+      const orderedForPos = state.mode === 'base' ? JAR_ORDER : paints.map((_, i) => i);
+
+      // Compute best single-drop additions from current slab (if slab < 10)
+      const nextCandidates = [];
+      if (nSlab < MAX_DABS) {
+        paints.forEach((p, i) => {
+          const testVec = state.slabVec.slice();
+          testVec[i] += 1;
+          const mRgb = mixVec(paints, testVec);
+          if (!mRgb) return;
+          const sc = scorePair(tRgb, mRgb);
+          nextCandidates.push({
+            idx: i,
+            pos: orderedForPos.indexOf(i) + 1,
+            paint: p,
+            sc,
+            gain: curSc ? sc.score - curSc.score : null,
+          });
+        });
+        nextCandidates.sort((a, b) => b.sc.score - a.sc.score || a.sc.deltaE - b.sc.deltaE);
+      }
+
+      const topNext = nextCandidates[0] || null;
+      const alignV = document.getElementById('navAlignVChk') ? document.getElementById('navAlignVChk').checked : true;
+      drawNavWheel(paints, state.targetHex, curHex, hasSlab && topNext ? topNext.sc.mixHex : null, alignV);
+
+      // Subtitle
+      const subEl = document.getElementById('navSubtitle');
+      if (hasSlab && curSc) {
+        subEl.textContent = `目前盤面 ${curHex}（${curSc.score}%，${Number(nSlab.toFixed(1))}/10 份）→ 目標 ${state.targetHex}（色差 ΔE=${curSc.deltaE.toFixed(2)}）`;
+      } else {
+        subEl.textContent = `目標 ${state.targetHex} 已標示於色輪；點上方顏料罐或下方推薦加入第 1 份，即可即時追蹤方向。`;
+      }
+
+      // Lightness L* bar positions (0 at bottom, 100 at top)
+      const paintLs = paints.map(p => lab(p.rgb)[0]);
+      const maxL = Math.max(...paintLs);
+      const minL = Math.min(...paintLs);
+      document.getElementById('navLWhite').style.top = `${100 - Math.min(100, maxL)}%`;
+      document.getElementById('navLBlack').style.top = `${100 - Math.max(0, minL)}%`;
+      document.getElementById('navLTgt').style.top = `${100 - Math.max(0, Math.min(100, tL))}%`;
+      document.getElementById('navLTgtLbl').textContent = `目標${Math.round(tL)}`;
+
+      const curLEl = document.getElementById('navLCur');
+      const hintEl = document.getElementById('navLHint');
+      if (hasSlab && curL !== null) {
+        curLEl.classList.remove('hidden');
+        curLEl.style.top = `${100 - Math.max(0, Math.min(100, curL))}%`;
+        document.getElementById('navLCurLbl').textContent = `目前${Math.round(curL)}`;
+        const dl = tL - curL;
+        if (Math.abs(dl) <= 4) hintEl.textContent = '明度非常接近！重點調色相／灰感';
+        else if (dl > 4) hintEl.textContent = `偏暗 ${Math.round(dl)} → 補亮色/白`;
+        else hintEl.textContent = `偏亮 ${Math.round(-dl)} → 補暗色/黑`;
+      } else {
+        curLEl.classList.add('hidden');
+        hintEl.textContent = tL >= 70 ? '目標偏亮（多用淺色）' : tL <= 40 ? '目標偏暗（需深色壓）' : '目標中明度';
+      }
+
+      // RGB gap bars
+      const c255 = curRgb ? curRgb.map(v => Math.round(v * 255)) : null;
+      document.getElementById('navHexCompare').textContent = hasSlab ? `${curHex} → ${state.targetHex}` : `目標 ${state.targetHex}`;
+      const chDefs = [
+        { k: 'R 紅', i: 0, col: '#dc2626', lowHint: '偏低 → 補偏紅/暖色', highHint: '偏高 → 少加紅/洋紅' },
+        { k: 'G 綠', i: 1, col: '#16a34a', lowHint: '偏低 → 補偏綠/黃/綠松石', highHint: '偏高 → 補紅/洋紅壓綠' },
+        { k: 'B 藍', i: 2, col: '#2563eb', lowHint: '偏低 → 補偏藍/紫', highHint: '偏高 → 補黃/金壓藍' },
+      ];
+      const barsEl = document.getElementById('navRgbBars');
+      barsEl.innerHTML = chDefs.map(ch => {
+        const tv = t255[ch.i];
+        const cv = c255 ? c255[ch.i] : tv;
+        const diff = c255 ? tv - cv : 0;
+        const diffBadge = c255
+          ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold ${diff > 5 ? 'bg-emerald-100 text-emerald-800' : diff < -5 ? 'bg-rose-100 text-rose-800' : 'bg-stone-200 text-stone-700'}">${diff >= 0 ? '+' : ''}${diff}</span>`
+          : '';
+        const hintText = c255
+          ? (Math.abs(diff) <= 5 ? '接近目標' : diff > 0 ? ch.lowHint : ch.highHint)
+          : `目標值 ${tv}`;
+        const curW = Math.max(2, (cv / 255) * 100);
+        const tgtP = Math.max(1, Math.min(99, (tv / 255) * 100));
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <div class="flex items-center gap-1.5 font-bold text-stone-800"><span>${ch.k}</span>${diffBadge}</div>
+              <span class="font-mono text-stone-500">${c255 ? `${cv} → ${tv}` : `${tv}`}</span>
+            </div>
+            <div class="relative h-2.5 rounded-full bg-stone-200 overflow-visible">
+              <div class="h-full rounded-full transition-all duration-150" style="width:${curW}%;background:${ch.col};opacity:${c255 ? 0.85 : 0.4}"></div>
+              <div class="absolute -top-1 -bottom-1 w-[3px] rounded-full bg-amber-500" style="left:calc(${tgtP}% - 1.5px)"></div>
+            </div>
+            <div class="text-[10px] text-stone-500">${hintText}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Next drop recommendations
+      document.getElementById('navCurScoreBadge').textContent = hasSlab && curSc ? `目前 ${curSc.score}%` : '尚未放顏料';
+      const dropsEl = document.getElementById('navNextDrops');
+      dropsEl.innerHTML = '';
+      if (nSlab >= MAX_DABS) {
+        dropsEl.innerHTML = '<div class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">盤面已滿 10 份！點上方「½ 倒掉一半」即可騰出修正空間繼續調。</div>';
+      } else {
+        nextCandidates.slice(0, 3).forEach((cand, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white hover:bg-emerald-50/60 border border-stone-200 hover:border-emerald-300 transition text-left cursor-pointer';
+          const gainTxt = cand.gain === null ? '' : (cand.gain > 0 ? `<span class="text-[10px] font-bold text-emerald-700">+${cand.gain}%</span>` : `<span class="text-[10px] font-bold text-stone-400">${cand.gain}%</span>`);
+          btn.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full border border-black/15 shrink-0" style="background:${cand.paint.hex}"></span>
+              <div class="leading-tight truncate">
+                <div class="text-xs font-bold text-stone-900">${idx === 0 ? '★ ' : ''}+ #${cand.pos} ${cand.paint.name}</div>
+                <div class="text-[10px] font-mono text-stone-500">試算 → ${cand.sc.mixHex}（ΔE=${cand.sc.deltaE.toFixed(1)}）</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${gainTxt}
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold font-mono ${cand.sc.score >= 95 ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-800'}">${cand.sc.score}%</span>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            if (sumVec(state.slabVec) + 1 > MAX_DABS) { showToast('盤面已達上限 10 份'); return; }
+            state.slabVec[cand.idx] += 1;
+            renderAndSolve();
+          });
+          dropsEl.appendChild(btn);
+        });
+      }
+    };
+
     const renderAndSolve = () => {
       const { paints, pickHint, desc } = buildPaintObjects();
       state.currentPaints = paints;
@@ -1226,6 +1625,7 @@
       const activeSol = (solutions && solutions[state.selectedSolIdx]) || best;
       renderSelectedSolution(activeSol, paints);
       renderSolutionsList(solutions, paints);
+      renderNavigator(paints);
     };
 
     // --- Event Listeners ---
@@ -1281,6 +1681,13 @@
           renderAndSolve();
         });
       });
+
+      const navAlignChk = document.getElementById('navAlignVChk');
+      if (navAlignChk) {
+        navAlignChk.addEventListener('change', () => {
+          if (state.currentPaints && state.currentPaints.length) renderNavigator(state.currentPaints);
+        });
+      }
 
       document.getElementById('toggleStepsBtn').addEventListener('click', (e) => {
         state.showSteps = !state.showSteps;
