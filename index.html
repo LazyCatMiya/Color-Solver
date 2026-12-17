@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>色彩配方求解器 · Colormatching Solver</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Noto Sans TC', 'PingFang TC', sans-serif;
+      background: #f5f2eb;
+      color: #1f2328;
+      margin: 0;
+    }
+    .paint-drop {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      box-shadow:
+        inset -5px -6px 10px rgba(0, 0, 0, 0.22),
+        inset 4px 5px 8px rgba(255, 255, 255, 0.48),
+        0 4px 10px rgba(0, 0, 0, 0.14);
+      position: relative;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .paint-drop:hover {
+      transform: translateY(-2px) scale(1.04);
+      box-shadow:
+        inset -5px -6px 10px rgba(0, 0, 0, 0.22),
+        inset 4px 5px 8px rgba(255, 255, 255, 0.48),
+        0 7px 14px rgba(0, 0, 0, 0.18);
+    }
+    .paint-drop:active { transform: scale(0.95); }
+    .paint-drop-sm {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      box-shadow:
+        inset -3px -4px 6px rgba(0, 0, 0, 0.22),
+        inset 3px 3px 5px rgba(255, 255, 255, 0.45),
+        0 2px 6px rgba(0, 0, 0, 0.12);
+      flex-shrink: 0;
+    }
+    .swatch-card {
+      border-radius: 18px;
+      box-shadow: 0 2px 12px rgba(24, 24, 27, 0.06);
+      border: 1px solid rgba(31, 35, 40, 0.07);
+    }
+    .mode-pill {
+      transition: all 0.15s ease;
+    }
+    .mode-pill.active {
+      background: #1f2328;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    }
+    .toast {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-stone-900 text-amber-300 text-base shadow-sm">🎨</span>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-900">色彩配方求解器</h1>
+        </div>
+        <p class="text-xs sm:text-sm text-stone-500 mt-1">
+          82% 吸光度幾何平均 + 18% 線性平均 · CIE ΔE₇₆ 評分引擎 · 純瀏覽器即時運算
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="toggleStepsBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 transition">
+          顯示詳細步驟
+        </button>
+        <button id="copyResultBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-stone-950 hover:bg-amber-400 transition shadow-sm">
+          複製配方
+        </button>
+      </div>
+    </header>
+
+    <!-- Target Input + Mode Selector -->
+    <section class="swatch-card bg-white p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <!-- Color picker & HEX -->
+        <div class="md:col-span-6 flex items-center gap-3">
+          <input id="colorPicker" type="color" value="#BC8AAA" aria-label="選擇目標顏色" class="w-14 h-14 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <label for="hexInput" class="block text-xs font-semibold text-stone-500 mb-1">目標色碼（HEX）</label>
+            <div class="flex items-center gap-2">
+              <input id="hexInput" type="text" maxlength="7" value="#BC8AAA" placeholder="#BC8AAA"
+                class="w-full px-3 py-2 rounded-xl border border-stone-300 font-mono text-base font-bold uppercase tracking-wide text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <button id="solveBtn" type="button" class="px-4 py-2 rounded-xl bg-stone-900 text-white text-sm font-semibold hover:bg-stone-800 transition shrink-0">
+                求解
+              </button>
+            </div>
+            <div id="hexMeta" class="text-xs text-stone-500 mt-1 truncate">最接近色名：—</div>
+          </div>
+        </div>
+
+        <!-- Presets -->
+        <div class="md:col-span-6">
+          <div class="text-xs font-semibold text-stone-500 mb-1.5">快速測試色票</div>
+          <div id="presetRow" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Palette Mode -->
+      <div class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="調色盤模式">
+          <button type="button" data-mode="base" class="mode-pill active px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">全部（基礎 9 色）</button>
+          <button type="button" data-mode="pick" class="mode-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">自選題目專屬盤</button>
+          <button type="button" data-mode="summer" class="mode-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">夏（固定 9 色）</button>
+          <button type="button" data-mode="autumn" class="mode-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">秋（固定 9 色）</button>
+          <button type="button" data-mode="custom" class="mode-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">自訂 9 色</button>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-stone-700 cursor-pointer select-none">
+          <input id="allowHalfChk" type="checkbox" checked class="w-4 h-4 rounded accent-stone-900" />
+          允許「½ 倒掉一半」
+        </label>
+      </div>
+    </section>
+
+    <!-- Results Card -->
+    <section id="resultSection" class="swatch-card bg-white p-4 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-bold text-stone-900">最佳配方預測</span>
+          <span id="statusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">計算中…</span>
+        </div>
+        <span id="perfMeta" class="text-xs text-stone-400 font-mono"></span>
+      </div>
+
+      <!-- Duo Comparison -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
+        <div class="sm:col-span-5 rounded-2xl overflow-hidden border border-stone-200 flex">
+          <div id="targetSwatch" class="flex-1 min-h-[112px] p-3 flex flex-col justify-end">
+            <span class="inline-block w-fit px-2 py-0.5 rounded-md bg-black/35 text-white text-[11px] font-semibold backdrop-blur-sm">目標色</span>
+            <span id="targetHexLabel" class="font-mono text-sm font-bold text-white drop-shadow mt-1">#BC8AAA</span>
+          </div>
+          <div id="predSwatch" class="flex-1 min-h-[112px] p-3 flex flex-col justify-end items-end">
+            <span class="inline-block w-fit px-2 py-0.5 rounded-md bg-black/35 text-white text-[11px] font-semibold backdrop-blur-sm">預測色</span>
+            <span id="predHexLabel" class="font-mono text-sm font-bold text-white drop-shadow mt-1">—</span>
+          </div>
+        </div>
+
+        <div class="sm:col-span-7 grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-stone-50 border border-stone-200/80 p-3 flex flex-col justify-center items-center text-center">
+            <span class="text-[11px] font-semibold text-stone-500">預測分數</span>
+            <span id="scoreVal" class="text-2xl sm:text-3xl font-extrabold text-stone-900 mt-0.5">—</span>
+          </div>
+          <div class="rounded-2xl bg-stone-50 border border-stone-200/80 p-3 flex flex-col justify-center items-center text-center">
+            <span class="text-[11px] font-semibold text-stone-500">色差 ΔE₇₆</span>
+            <span id="deVal" class="text-xl sm:text-2xl font-bold font-mono text-stone-800 mt-0.5">—</span>
+          </div>
+          <div class="rounded-2xl bg-stone-50 border border-stone-200/80 p-3 flex flex-col justify-center items-center text-center">
+            <span class="text-[11px] font-semibold text-stone-500">總份數 / 步數</span>
+            <span id="opsVal" class="text-xl sm:text-2xl font-bold font-mono text-stone-800 mt-0.5">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recipe Badges -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">建議份數（含盤面位置）</h2>
+          <span id="halfNotice" class="hidden text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">含 ½ 倒掉一半比例</span>
+        </div>
+        <div id="recipeList" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Reasoning -->
+      <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-4">
+        <div class="text-xs font-bold text-amber-900 mb-1.5 flex items-center gap-1.5">
+          <span>💡</span> 解題思路
+        </div>
+        <p id="reasoningText" class="text-sm leading-relaxed text-stone-700"></p>
+      </div>
+
+      <!-- Detailed Steps (collapsible) -->
+      <div id="stepsWrap" class="hidden rounded-2xl bg-stone-50 border border-stone-200 p-4 space-y-2">
+        <div class="text-xs font-bold text-stone-600">建議操作順序（最少步數）</div>
+        <div id="stepsList" class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-stone-800"></div>
+      </div>
+
+      <!-- Alternative Comparison (0-half vs 1-half) -->
+      <div id="altWrap" class="hidden pt-3 border-t border-stone-100">
+        <div class="text-xs font-semibold text-stone-500 mb-1.5">替代方案比較</div>
+        <div id="altContent" class="text-xs text-stone-600 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2 border border-stone-200/70"></div>
+      </div>
+    </section>
+
+    <!-- 9-Paint Palette & Optional Existing Slab -->
+    <section class="swatch-card bg-white p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-stone-900">目前調色盤與盤面現有顏料（選填）</h2>
+          <p id="paletteDesc" class="text-xs text-stone-500 mt-0.5">點擊顏料罐可累加到目前盤面（上限 10 份），用於從中途接續求解。</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="slabTotalLabel" class="text-xs font-mono font-bold text-stone-600 px-2.5 py-1 rounded-full bg-stone-100">盤面 0 / 10</span>
+          <button id="slabHalfBtn" type="button" disabled class="px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            ½ 倒掉一半
+          </button>
+          <button id="slabClearBtn" type="button" disabled class="px-3 py-1 rounded-full text-xs font-semibold border border-stone-300 bg-white text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            清空盤面
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 + 4 Paint Grid matching game layout -->
+      <div class="space-y-3">
+        <div id="jarRowTop" class="grid grid-cols-5 gap-2 sm:gap-3"></div>
+        <div id="jarRowBottom" class="grid grid-cols-4 gap-2 sm:gap-3 max-w-[82%] mx-auto"></div>
+      </div>
+
+      <div id="customEditorHint" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+        自訂模式已啟用：點擊每個色塊右下角的小色票可修改該罐顏料的 HEX，上方點擊圓罐仍可累加至盤面。
+      </div>
+    </section>
+
+    <footer class="text-center text-[11px] text-stone-400 pb-4">
+      本工具僅作個人研究與學習用途，演算法與預設色票分析自公開前端，未連結或提交任何資料至原網站伺服器。
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-semibold shadow-lg opacity-0 pointer-events-none translate-y-2">
+    已複製配方！
+  </div>
+
+  <script>
+    // --- Verified Grounded Data ---
+    const NAMES_RAW = [["#B7282E","Crimson","绯红"],["#9D2933","Carmine","胭脂红"],["#7B1E3A","Wine","酒红"],["#6A1B2E","Burgundy","勃艮第红"],["#5E2129","Maroon","褐红"],["#96514D","Rosewood","玫瑰木色"],["#EB6101","Persimmon","柿子橙"],["#C9171E","Red","红色"],["#D3381C","Vermilion","朱红"],["#E8453C","Tomato","番茄红"],["#F5B1AA","Coral Pink","珊瑚粉"],["#F19072","Salmon","鲑鱼粉"],["#F0908D","Coral","珊瑚红"],["#FCE4EC","Blossom","樱花粉"],["#F09199","Flamingo","火烈鸟粉"],["#E9546B","Rose","玫瑰红"],["#E7609E","Hot Pink","亮粉红"],["#E95295","Rose Pink","玫瑰粉"],["#D9187A","Magenta","品红"],["#C8287C","Fuchsia","紫红"],["#B3245E","Raspberry","覆盆子红"],["#8E2A55","Berry","莓果紫"],["#AA4C8F","Plum","梅紫"],["#C37BB7","Orchid","兰花紫"],["#C8A2C8","Lilac","丁香紫"],["#BBA3D0","Wisteria","紫藤色"],["#B8A9DA","Lavender","薰衣草紫"],["#D9CCEA","Pastel Purple","浅紫"],["#7058A3","Violet","紫罗兰"],["#745399","Amethyst","紫水晶"],["#884898","Purple","紫色"],["#9D5B8B","Mulberry","桑葚紫"],["#4A2C55","Eggplant","茄子紫"],["#5654A2","Blue Violet","蓝紫"],["#8E95D6","Periwinkle","长春花蓝"],["#192F60","Prussian Blue","普鲁士蓝"],["#17184B","Indigo","靛蓝"],["#252A4A","Midnight Blue","午夜蓝"],["#1F2F54","Navy","海军蓝"],["#165E83","Denim","牛仔蓝"],["#4C6CB3","Cornflower","矢车菊蓝"],["#1E50A2","Ultramarine","群青"],["#1D4EC6","Cobalt Blue","钴蓝"],["#2E5CC8","Royal Blue","宝蓝"],["#7A90A8","Dusty Blue","灰蓝"],["#89C3EB","Sky Blue","天蓝"],["#A0D8EF","Light Blue","浅蓝"],["#BCE2E8","Pale Aqua","淡水蓝"],["#C9DDF0","Baby Blue","婴儿蓝"],["#D9ECF2","Ice Blue","冰蓝"],["#38A1DB","Cerulean","天青蓝"],["#0095D9","Cyan","青色"],["#16465C","Deep Sea","深海蓝"],["#00A3AF","Turquoise Blue","土耳其蓝"],["#16BFA3","Turquoise","绿松石色"],["#00777A","Teal","水鸭绿"],["#00858A","Peacock","孔雀蓝"],["#00A497","Teal Green","青绿"],["#005243","Pine","松绿"],["#7EBEAB","Celadon","青瓷色"],["#A8E0C8","Mint","薄荷绿"],["#C7E6C1","Pastel Green","浅绿"],["#38B48B","Jade","玉绿"],["#2DA36F","Emerald","祖母绿"],["#3A9A7A","Viridian","翠绿"],["#3EB370","Green","绿色"],["#007B43","Forest Green","森林绿"],["#00552E","Deep Green","深绿"],["#42602D","Fern","蕨绿"],["#5E6F2A","Avocado","牛油果绿"],["#72640C","Olive","橄榄绿"],["#5C5A2A","Olive Drab","橄榄褐"],["#C5C56A","Pale Olive","淡橄榄"],["#928C36","Golden Olive","金橄榄"],["#69821B","Moss","苔绿"],["#C3D825","Lime","青柠绿"],["#AACF53","Spring Green","春绿"],["#B8D200","Chartreuse","黄绿"],["#B5C98A","Pistachio","开心果绿"],["#9DAA88","Sage","鼠尾草绿"],["#F4D31D","Lemon","柠檬黄"],["#FBEFA6","Pastel Yellow","浅黄"],["#F7EAB0","Cream","奶油色"],["#FFD900","Yellow","黄色"],["#F8B500","Marigold","万寿菊黄"],["#FCC800","Sunflower","向日葵黄"],["#FCD575","Butter","黄油色"],["#D0AF4C","Mustard","芥末黄"],["#C39143","Yellow Ochre","土黄"],["#E3A62A","Gold","金色"],["#BF783A","Amber","琥珀色"],["#EE7800","Orange","橙色"],["#F08300","Tangerine","橘色"],["#F7B977","Apricot","杏色"],["#F9C9A7","Peach","桃色"],["#F1BB93","Peach Beige","桃米色"],["#E3BBA6","Pink Beige","粉米色"],["#C0634A","Terracotta","赤陶色"],["#B55233","Burnt Sienna","焦赭"],["#A0522D","Rust","铁锈红"],["#762F07","Chestnut","栗色"],["#6F4B3E","Burnt Umber","焦茶"],["#5B3A29","Chocolate","巧克力色"],["#6B4A2B","Raw Umber","生赭"],["#A0703A","Bronze","青铜色"],["#C1955A","Camel","驼色"],["#A88462","Café au Lait","咖啡牛奶色"],["#C8A98B","Biscuit","饼干色"],["#BFA27F","Latte","拿铁色"],["#E1C9A7","Beige","米色"],["#DCD3B2","Sand","沙色"],["#9D8C5A","Khaki","卡其色"],["#C6AB6C","Straw","稻草黄"],["#7E6E64","Taupe","灰褐"],["#A2788F","Mauve","藕荷色"],["#C99BA0","Dusty Rose","灰玫瑰"],["#A89097","Rose Gray","玫瑰灰"],["#8E7F94","Heather","石楠紫"],["#5E6B7A","Payne's Gray","佩恩灰"],["#949495","Ash Gray","烟灰"],["#7D7D7D","Gray","灰色"],["#AFAFB0","Silver","银色"],["#F5F1E6","Ivory","象牙白"],["#F6F3EE","White","白色"],["#4A4A50","Charcoal","炭灰"],["#343434","Onyx","玛瑙黑"],["#232327","Black","黑色"]];
+    const NAMES = NAMES_RAW.map(([hex, en, zh]) => ({ hex: hex.toLowerCase(), en, zh }));
+
+    const ORIG9 = [
+      { id: 'gold',   en: 'Gold',    zh: '金色',   hex: '#e3a62a' },
+      { id: 'teal',   en: 'Teal',    zh: '綠松石', hex: '#16bfa3' },
+      { id: 'mag',    en: 'Magenta', zh: '洋紅',   hex: '#d91f7a' },
+      { id: 'vio',    en: 'Violet',  zh: '紫羅蘭', hex: '#5a2fc8' },
+      { id: 'white',  en: 'White',   zh: '白色',   hex: '#f6f3ee' },
+      { id: 'lemon',  en: 'Yellow',  zh: '黃色',   hex: '#ffda00' },
+      { id: 'cobalt', en: 'Cobalt',  zh: '鈷藍',   hex: '#1d4ec6' },
+      { id: 'black',  en: 'Black',   zh: '黑色',   hex: '#2a2a30' },
+      { id: 'red',    en: 'Red',     zh: '紅色',   hex: '#dc2a1e' },
+    ];
+
+    // Game visual layout order: top 5 (idx 0..4), bottom 4 (idx 5..8)
+    const JAR_ORDER = [5, 0, 8, 2, 3, 6, 1, 4, 7];
+
+    const SEASON_FIXED_LIST = {
+      summer: ['#a97a7e','#d9d77e','#6aa88b','#9cc9e8','#6a8bd0','#8e5b8c','#c24d7c','#f8faf8','#30384e'],
+      autumn: ['#a52a2a','#cc5500','#d9826b','#4f7942','#005878','#5c3a5e','#b07a7a','#deccbe','#321626'],
+    };
+
+    const PRESETS = [
+      { hex: '#BC8AAA', label: '已知測試' },
+      { hex: '#C388B3', label: '蘭花紫' },
+      { hex: '#557169', label: '灰綠(倒半)', mode: 'pick' },
+      { hex: '#AEA282', label: '拿鐵色' },
+      { hex: '#806621', label: '橄欖綠' },
+    ];
+
+    // --- Core Color Math (exact match to game) ---
+    const MAX_DABS = 10;
+    const ABS_FLOOR = 0.02;
+    const ABS_W = 0.82;
+    const LIN_W = 0.18;
+
+    const normalizeHex = (raw) => {
+      const cleaned = String(raw || '').trim().replace(/^#/, '');
+      const exp = cleaned.length === 3 ? cleaned.split('').map(c => c + c).join('') : cleaned;
+      if (!/^[0-9a-fA-F]{6}$/.test(exp)) return null;
+      return '#' + exp.toUpperCase();
+    };
+
+    const hex2rgb = (h) => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255);
+    const toHex = (c) => '#' + c.map(v => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const toHexLower = (c) => toHex(c).toLowerCase();
+    const rgb2abs = (rgb) => rgb.map(v => -Math.log(Math.max(v, ABS_FLOOR)));
+
+    const lab = (c) => {
+      const l = c.map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+      let x = (l[0]*0.4124 + l[1]*0.3576 + l[2]*0.1805) / 0.95047;
+      let y = (l[0]*0.2126 + l[1]*0.7152 + l[2]*0.0722);
+      let z = (l[0]*0.0193 + l[1]*0.1192 + l[2]*0.9505) / 1.08883;
+      const f = v => v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116;
+      x = f(x); y = f(y); z = f(z);
+      return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+    };
+
+    const dELab = (A, B) => Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]);
+    const dE = (a, b) => dELab(lab(a), lab(b));
+
+    const scorePair = (targetRgb, mixRgb) => {
+      const A = toHex(targetRgb);
+      const B = toHex(mixRgb);
+      const d = dE(hex2rgb(A), hex2rgb(B));
+      let pct = Math.max(0, Math.min(100, Math.round(100 - d * 0.95)));
+      if (A !== B && pct > 99) pct = 99;
+      return { targetHex: A, mixHex: B, deltaE: d, score: pct };
+    };
+
+    const closestName = (rgb) => {
+      const L = lab(rgb);
+      let best = NAMES[0], bd = Infinity;
+      for (const n of NAMES) {
+        if (!n.lab) n.lab = lab(hex2rgb(n.hex));
+        const d = dELab(L, n.lab);
+        if (d < bd) { bd = d; best = n; }
+      }
+      return best;
+    };
+
+    const hueKey = (h) => {
+      const [r, g, b] = hex2rgb(h);
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+      const sat = d / (1 - Math.abs(2 * l - 1) || 1);
+      if (d < 0.06 || sat < 0.08) return 1000 + (1 - l) * 100;
+      let hh;
+      if (mx === r) hh = ((g - b) / d + 6) % 6;
+      else if (mx === g) hh = (b - r) / d + 2;
+      else hh = (r - g) / d + 4;
+      return hh * 60 + (1 - l) * 0.5;
+    };
+
+    const mixVec = (paints, vec) => {
+      let n = 0, ab0 = 0, ab1 = 0, ab2 = 0, li0 = 0, li1 = 0, li2 = 0;
+      for (let i = 0; i < 9; i++) {
+        const c = vec[i];
+        if (!c) continue;
+        n += c;
+        const p = paints[i];
+        ab0 += p.abs[0] * c; ab1 += p.abs[1] * c; ab2 += p.abs[2] * c;
+        li0 += p.rgb[0] * c; li1 += p.rgb[1] * c; li2 += p.rgb[2] * c;
+      }
+      if (n <= 0) return null;
+      return [
+        ABS_W * Math.exp(-ab0 / n) + LIN_W * li0 / n,
+        ABS_W * Math.exp(-ab1 / n) + LIN_W * li1 / n,
+        ABS_W * Math.exp(-ab2 / n) + LIN_W * li2 / n,
+      ];
+    };
+
+    const sumVec = (v) => v.reduce((a, b) => a + b, 0);
+
+    // Exact pickPaints(hex) algorithm from game frontend
+    const seeded = (str) => {
+      let h = 1779033703 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+      }
+      return () => {
+        h = Math.imul(h ^ (h >>> 16), 2246822507);
+        h = Math.imul(h ^ (h >>> 13), 3266489909);
+        h ^= h >>> 16;
+        return (h >>> 0) / 4294967296;
+      };
+    };
+
+    const NUDGE = [];
+    for (let a = -2; a <= 2; a++)
+      for (let b = -2; b <= 2; b++)
+        for (let c = -2; c <= 2; c++) NUDGE.push([a, b, c]);
+    NUDGE.sort((x, y) => Math.abs(x[0]) + Math.abs(x[1]) + Math.abs(x[2]) - (Math.abs(y[0]) + Math.abs(y[1]) + Math.abs(y[2])));
+
+    const bestReachFast = (T, list, stop) => {
+      const P = list.map(h => {
+        const rgb = hex2rgb(h.toLowerCase());
+        return { rgb, abs: rgb2abs(rgb) };
+      });
+      const M = P.length, c = new Array(M).fill(0), TH = toHexLower(T), K = stop ? 0 : 120, keep = [];
+      let worst = Infinity;
+      const ab = [0, 0, 0], li = [0, 0, 0];
+      const leaf = () => {
+        let n = 0; ab[0] = ab[1] = ab[2] = li[0] = li[1] = li[2] = 0;
+        for (let j = 0; j < M; j++) {
+          const m = c[j]; if (!m) continue;
+          n += m; const p = P[j];
+          ab[0] += p.abs[0] * m; ab[1] += p.abs[1] * m; ab[2] += p.abs[2] * m;
+          li[0] += p.rgb[0] * m; li[1] += p.rgb[1] * m; li[2] += p.rgb[2] * m;
+        }
+        if (!n) return;
+        const r = ABS_W * Math.exp(-ab[0] / n) + LIN_W * li[0] / n, dr = r - T[0];
+        if (stop && (dr > 0.004 || dr < -0.004)) return;
+        const g = ABS_W * Math.exp(-ab[1] / n) + LIN_W * li[1] / n, dg = g - T[1];
+        if (stop && (dg > 0.004 || dg < -0.004)) return;
+        const b = ABS_W * Math.exp(-ab[2] / n) + LIN_W * li[2] / n, db = b - T[2];
+        if (stop && (db > 0.004 || db < -0.004)) return;
+        if (stop) { if (toHexLower([r, g, b]) === TH) throw 0; return; }
+        const q = dr * dr + dg * dg + db * db;
+        if (keep.length < K) {
+          keep.push([q, r, g, b]);
+          if (keep.length === K) { keep.sort((x, y) => y[0] - x[0]); worst = keep[0][0]; }
+        } else if (q < worst) {
+          keep[0] = [q, r, g, b];
+          let wi = 0;
+          for (let i = 1; i < K; i++) if (keep[i][0] > keep[wi][0]) wi = i;
+          const tmp = keep[0]; keep[0] = keep[wi]; keep[wi] = tmp; worst = keep[0][0];
+        }
+      };
+      const rec = (i, left) => {
+        if (i === M - 1) { for (let k = 0; k <= left; k++) { c[i] = k; leaf(); } c[i] = 0; return; }
+        for (let k = 0; k <= left; k++) { c[i] = k; rec(i + 1, left - k); } c[i] = 0;
+      };
+      try { rec(0, 10); } catch (e) { return 100; }
+      if (stop) return 0;
+      let best = 0;
+      for (const k of keep) { const p = scorePair(T, [k[1], k[2], k[3]]).score; if (p > best) best = p; }
+      return best;
+    };
+
+    const pickCache = new Map();
+    const pickPaints = (hexUpper) => {
+      if (pickCache.has(hexUpper)) return pickCache.get(hexUpper);
+      const R = seeded(hexUpper), T = hex2rgb(hexUpper.toLowerCase()), TL = lab(T);
+      const dd = (A, C) => Math.hypot(A[0] - C[0], A[1] - C[1], A[2] - C[2]);
+      const mk = h => { const rgb = hex2rgb(h.toLowerCase()); return { hex: h.toLowerCase(), rgb, L: lab(rgb), abs: rgb2abs(rgb) }; };
+      const W = mk(ORIG9[4].hex), B = mk(ORIG9[7].hex);
+      const pool = [...new Set(NAMES.map(n => n.hex))].map(mk).filter(p => p.L[0] > 20 && p.L[0] < 93 && dd(p.L, TL) > 14);
+      const nearPool = pool.filter(p => dd(p.L, TL) < 48), restPool = pool.filter(p => dd(p.L, TL) > 24);
+      const pick = (arr, n, ok) => {
+        const out = [], a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+        for (const p of a) { if (out.length >= n) break; if (ok(p, out)) out.push(p); }
+        return out;
+      };
+      const far = (p, out) => out.every(q => dd(p.L, q.L) > 22);
+      let best = null, near1 = null;
+      const wantH = R() < 0.6; let hChecks = 0;
+      for (const useH of (wantH ? [true, false] : [false]))
+      for (const [MD, TRY] of [[14, 400], [8, 700], [5, 700], [3, 700]]) for (let tries = 0; tries < TRY && !best; tries++) {
+        if (useH && hChecks >= 60) break;
+        const near = pick(nearPool, 2 + Math.floor(R() * 2), far);
+        const rest = pick(restPool, 6 - near.length, (p, out) => far(p, [...near, ...out]));
+        const six = [...near, ...rest]; if (six.length < 6) continue;
+        const all = [...six, W, B];
+        const k = 1 + Math.floor(R() * 2), mates = [];
+        const cand = (tries % 2 ? [...near, W, B] : all).slice();
+        for (let i = 0; i < k && cand.length; i++) { const j = Math.floor(R() * cand.length); mates.push(cand.splice(j, 1)[0]); }
+        let cnt, cC;
+        if (!useH) { cnt = mates.map(() => 1 + Math.floor(R() * 2)); cC = 1 + Math.floor(R() * (MD < 8 ? 5 : 3)); }
+        else {
+          const pre = mates.map(() => 3 + Math.floor(R() * 3)), inPre = R() < 0.5, cPre = inPre ? 1 + Math.floor(R() * 3) : 0;
+          if (pre.reduce((x, y) => x + y, 0) + cPre > 10) continue;
+          cnt = pre.map(v => v / 2); cC = cPre / 2 + (inPre ? (R() < 0.5 ? 1 : 0) : 1 + Math.floor(R() * 3));
+          if (R() < 0.5) { const j = Math.floor(R() * cnt.length); cnt[j] += 1; }
+          if (cnt.reduce((x, y) => x + y, 0) + cC > 10) continue;
+        }
+        const n = cC + cnt.reduce((x, y) => x + y, 0);
+        const Sa = [0, 0, 0], Sr = [0, 0, 0];
+        mates.forEach((p, i) => { for (let z = 0; z < 3; z++) { Sa[z] += p.abs[z] * cnt[i]; Sr[z] += p.rgb[z] * cnt[i]; } });
+        const f = (z, r) => ABS_W * Math.exp(-(Sa[z] + cC * -Math.log(Math.max(r, ABS_FLOOR))) / n) + LIN_W * (Sr[z] + cC * r) / n;
+        let out = false;
+        const rgb = [0, 1, 2].map(z => {
+          if (T[z] < f(z, 0) - 1e-4 || T[z] > f(z, 1) + 1e-4) out = true;
+          let lo = 0, hi = 1;
+          for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; f(z, m) < T[z] ? lo = m : hi = m; }
+          return (lo + hi) / 2;
+        });
+        let C = mk(toHexLower(rgb));
+        if (dd(C.L, TL) < MD || C.L[0] < 4 || all.some(p => dd(p.L, C.L) < MD)) continue;
+        if (out) {
+          if (MD >= 5 && !useH) {
+            const test = [...mates, C], tc = [...cnt, cC];
+            const ab = [0, 0, 0], li = [0, 0, 0];
+            test.forEach((p, i) => { for (let z = 0; z < 3; z++) { ab[z] += p.abs[z] * tc[i]; li[z] += p.rgb[z] * tc[i]; } });
+            const r = scorePair(T, ab.map((a, z) => ABS_W * Math.exp(-a / n) + LIN_W * li[z] / n)).score;
+            if (!near1 || r > near1.reach) {
+              const col = [...six]; col.splice(Math.floor(R() * 7), 0, C);
+              near1 = { list: [...col.map(p => p.hex).sort((a, b) => hueKey(a) - hueKey(b)), W.hex, B.hex], reach: r };
+            }
+          }
+          continue;
+        }
+        const TH = toHexLower(T), base8 = C.rgb.map(v => Math.round(v * 255));
+        let Cx = null;
+        for (const o of NUDGE) {
+          const c8 = base8.map((v, z) => v + o[z]);
+          if (c8.some(v => v < 0 || v > 255)) continue;
+          const Cp = mk(toHexLower(c8.map(v => v / 255)));
+          const ab = [0, 0, 0], li = [0, 0, 0];
+          for (let z = 0; z < 3; z++) { ab[z] = Sa[z] + Cp.abs[z] * cC; li[z] = Sr[z] + Cp.rgb[z] * cC; }
+          if (toHexLower(ab.map((a, z) => ABS_W * Math.exp(-a / n) + LIN_W * li[z] / n)) === TH) { Cx = Cp; break; }
+        }
+        if (!Cx || dd(Cx.L, TL) < MD || all.some(p => dd(p.L, Cx.L) < MD)) continue;
+        C = Cx;
+        const colored = [...six]; colored.splice(Math.floor(R() * 7), 0, C);
+        const list = [...colored.slice(0, 7).map(p => p.hex).sort((a, b) => hueKey(a) - hueKey(b)), W.hex, B.hex];
+        if (useH) { hChecks++; if (bestReachFast(T, list, true) >= 100) continue; }
+        best = { list, reach: 100, half: useH, rc: { h: [...mates, C].map(p => p.hex), c: [...cnt, cC] } };
+      }
+      if (!best && near1) { near1.reach = Math.max(near1.reach, bestReachFast(T, near1.list)); best = near1; }
+      if (!best) {
+        let top = null;
+        for (let tries = 0; tries < 12; tries++) {
+          const near = pick(pool.filter(p => dd(p.L, TL) < 40), 4, far);
+          const rest = pick(pool, 7 - near.length, (p, out) => far(p, [...near, ...out]));
+          const list = [...[...near, ...rest].map(p => p.hex).sort((a, b) => hueKey(a) - hueKey(b)), W.hex, B.hex];
+          if (list.length < 9) continue;
+          const r = bestReachFast(T, list);
+          if (!top || r > top.reach) top = { list, reach: r };
+          if (r >= 95) break;
+        }
+        best = top;
+      }
+      pickCache.set(hexUpper, best);
+      return best;
+    };
+
+    // --- Precompute integer combinations cache per palette signature ---
+    const comboCache = new Map();
+    const getAllCombos = (maxDabs) => {
+      if (comboCache.has(maxDabs)) return comboCache.get(maxDabs);
+      const out = [];
+      const cur = new Array(9).fill(0);
+      const dfs = (i, rem) => {
+        if (i === 9) { if (rem < maxDabs) out.push(cur.slice()); return; }
+        for (let k = 0; k <= rem; k++) { cur[i] = k; dfs(i + 1, rem - k); }
+      };
+      dfs(0, maxDabs);
+      comboCache.set(maxDabs, out);
+      return out;
+    };
+
+    const indexCache = new Map();
+    const getPaletteIndex = (paints) => {
+      const key = paints.map(p => p.hex).join(',');
+      if (indexCache.has(key)) return indexCache.get(key);
+      const combos = getAllCombos(MAX_DABS);
+      const uniqueByHex = new Map();
+      const unique = [];
+      for (const counts of combos) {
+        const rgb = mixVec(paints, counts);
+        const hex = toHex(rgb);
+        const ops = sumVec(counts);
+        const ex = uniqueByHex.get(hex);
+        if (!ex || ops < ex.ops) {
+          const entry = { counts, ops, rgb, hex, lab: lab(rgb) };
+          uniqueByHex.set(hex, entry);
+        }
+      }
+      for (const v of uniqueByHex.values()) unique.push(v);
+      const idx = { uniqueByHex, unique };
+      indexCache.set(key, idx);
+      return idx;
+    };
+
+    const isBetter = (a, b) => {
+      if (!b) return true;
+      if (a.score !== b.score) return a.score > b.score;
+      if (a.score === 100 && b.score === 100) {
+        if (a.ops !== b.ops) return a.ops < b.ops;
+        return a.deltaE < b.deltaE;
+      }
+      if (Math.abs(a.deltaE - b.deltaE) > 1e-9) return a.deltaE < b.deltaE;
+      return a.ops < b.ops;
+    };
+
+    const buildOpsFromVec = (paints, deltaVec) => {
+      const ops = [];
+      for (let i = 0; i < 9; i++) {
+        const n = Math.round(deltaVec[i] || 0);
+        for (let k = 0; k < n; k++) ops.push({ type: 'ADD', idx: i, paint: paints[i] });
+      }
+      return ops;
+    };
+
+    const buildHalfSolution = (paints, targetRgb, m) => {
+      const totalM = sumVec(m);
+      if (totalM <= 0 || totalM > MAX_DABS * 2) return null;
+      const a = m.map(v => v % 2);
+      const sumA = sumVec(a);
+      if (sumA === 0 || sumA > MAX_DABS) return null;
+      const b = m.map((v, i) => (v - a[i]) / 2);
+      const finalVec = m.map(v => v / 2);
+      const rgb = mixVec(paints, finalVec);
+      if (!rgb) return null;
+      const sc = scorePair(targetRgb, rgb);
+      const operations = [
+        ...buildOpsFromVec(paints, a),
+        { type: 'HALF' },
+        ...buildOpsFromVec(paints, b),
+      ];
+      return { ...sc, finalVec, totalDabs: sumVec(finalVec), operations, ops: operations.length, usedHalf: true };
+    };
+
+    const solveOneHalfFromEmpty = (paints, targetRgb, seeds) => {
+      const targetLab = lab(targetRgb);
+      const visited = new Set();
+      let best = null;
+      const consider = (m) => {
+        const k = m.join(',');
+        if (visited.has(k)) return Infinity;
+        visited.add(k);
+        const tot = sumVec(m);
+        if (tot <= 0 || tot > MAX_DABS * 2) return Infinity;
+        const rgb = mixVec(paints, m);
+        const dLab = dELab(targetLab, lab(rgb));
+        if (m.some(v => v % 2 === 1)) {
+          const sol = buildHalfSolution(paints, targetRgb, m);
+          if (sol && isBetter(sol, best)) best = sol;
+        }
+        return dLab;
+      };
+
+      // Beam search
+      let beam = [{ m: new Array(9).fill(0), dLab: Infinity }];
+      for (let step = 1; step <= MAX_DABS * 2; step++) {
+        const next = [];
+        for (const node of beam) {
+          for (let i = 0; i < 9; i++) {
+            const m = node.m.slice(); m[i] += 1;
+            const dLab = consider(m);
+            if (Number.isFinite(dLab)) next.push({ m, dLab });
+          }
+        }
+        next.sort((x, y) => x.dLab - y.dLab);
+        beam = next.slice(0, 140);
+      }
+
+      // Refine top seeds
+      for (const s of seeds.slice(0, 25)) {
+        let cur = s.counts.map(v => v * 2);
+        for (let it = 0; it < 10; it++) {
+          let bestN = null, bestD = dELab(targetLab, lab(mixVec(paints, cur)));
+          const tot = sumVec(cur);
+          for (let i = 0; i < 9; i++) {
+            if (tot < MAX_DABS * 2) {
+              const p = cur.slice(); p[i] += 1;
+              const d = consider(p);
+              if (d < bestD - 1e-6) { bestD = d; bestN = p; }
+            }
+            if (cur[i] > 0 && tot > 1) {
+              const q = cur.slice(); q[i] -= 1;
+              const d = consider(q);
+              if (d < bestD - 1e-6) { bestD = d; bestN = q; }
+            }
+          }
+          if (!bestN) break;
+          cur = bestN;
+        }
+      }
+      return best;
+    };
+
+    const solve = (targetHex, paints, initialVec, allowHalf, pickHint) => {
+      const t0 = performance.now();
+      const targetRgb = hex2rgb(targetHex);
+      const targetLab = lab(targetRgb);
+      const hasInit = sumVec(initialVec) > 0;
+
+      let bestNoHalf = null;
+      let bestHalf = null;
+
+      if (!hasInit) {
+        const idx = getPaletteIndex(paints);
+        const exact = idx.uniqueByHex.get(targetHex);
+        if (exact) {
+          const ops = buildOpsFromVec(paints, exact.counts);
+          const sc = scorePair(targetRgb, exact.rgb);
+          bestNoHalf = { ...sc, finalVec: exact.counts, totalDabs: exact.ops, operations: ops, ops: ops.length, usedHalf: false };
+        } else {
+          const ranked = idx.unique.map(e => ({ e, d: dELab(targetLab, e.lab) })).sort((a, b) => a.d - b.d);
+          for (const { e } of ranked.slice(0, 120)) {
+            const sc = scorePair(targetRgb, e.rgb);
+            const ops = buildOpsFromVec(paints, e.counts);
+            const cand = { ...sc, finalVec: e.counts, totalDabs: e.ops, operations: ops, ops: ops.length, usedHalf: false };
+            if (isBetter(cand, bestNoHalf)) bestNoHalf = cand;
+          }
+          if (allowHalf && bestNoHalf && bestNoHalf.score < 100) {
+            // Check exact recipe returned by pickPaints first if available
+            if (pickHint && pickHint.rc) {
+              const m = new Array(9).fill(0);
+              pickHint.rc.h.forEach((h, i) => {
+                const pi = paints.findIndex(p => p.hex.toLowerCase() === h.toLowerCase());
+                if (pi >= 0) m[pi] += Math.round(pickHint.rc.c[i] * 2);
+              });
+              const exactHalf = buildHalfSolution(paints, targetRgb, m);
+              if (exactHalf && exactHalf.score === 100) bestHalf = exactHalf;
+            }
+            if (!bestHalf || bestHalf.score < 100) {
+              const searched = solveOneHalfFromEmpty(paints, targetRgb, ranked.map(r => r.e));
+              if (isBetter(searched, bestHalf)) bestHalf = searched;
+            }
+          }
+        }
+      } else {
+        // From existing slab
+        const n0 = sumVec(initialVec);
+        const evalCandidate = (finalVec, ops, usedHalf) => {
+          const rgb = mixVec(paints, finalVec);
+          if (!rgb) return null;
+          const sc = scorePair(targetRgb, rgb);
+          return { ...sc, finalVec, totalDabs: sumVec(finalVec), operations: ops, ops: ops.length, usedHalf };
+        };
+
+        // Keep as-is
+        const stay = evalCandidate(initialVec.slice(), [], false);
+        if (stay) bestNoHalf = stay;
+
+        // Add directly
+        const rem0 = Math.floor(MAX_DABS - n0 + 1e-9);
+        if (rem0 >= 1) {
+          for (const add of getAllCombos(rem0)) {
+            const fv = initialVec.map((v, i) => v + add[i]);
+            const cand = evalCandidate(fv, buildOpsFromVec(paints, add), false);
+            if (cand && isBetter(cand, bestNoHalf)) bestNoHalf = cand;
+          }
+        }
+
+        // Toss half then add
+        if (allowHalf && n0 > 0.6) {
+          const hv = initialVec.map(v => v * 0.5);
+          const halfOnly = evalCandidate(hv, [{ type: 'HALF' }], true);
+          if (halfOnly) bestHalf = halfOnly;
+          const remH = Math.floor(MAX_DABS - n0 * 0.5 + 1e-9);
+          if (remH >= 1) {
+            for (const add of getAllCombos(remH)) {
+              const fv = hv.map((v, i) => v + add[i]);
+              const ops = [{ type: 'HALF' }, ...buildOpsFromVec(paints, add)];
+              const cand = evalCandidate(fv, ops, true);
+              if (cand && isBetter(cand, bestHalf)) bestHalf = cand;
+            }
+          }
+        }
+      }
+
+      const best = (allowHalf && isBetter(bestHalf, bestNoHalf)) ? bestHalf : bestNoHalf;
+      const alt = best === bestHalf ? bestNoHalf : bestHalf;
+      return { best, alt, ms: performance.now() - t0 };
+    };
+
+    // --- UI State ---
+    const state = {
+      targetHex: '#BC8AAA',
+      mode: 'base',
+      allowHalf: true,
+      showSteps: false,
+      customHexes: ORIG9.map(p => p.hex.toUpperCase()),
+      slabVec: new Array(9).fill(0),
+      lastSolution: null,
+      currentPaints: [],
+    };
+
+    const buildPaintObjects = () => {
+      if (state.mode === 'base') {
+        return {
+          paints: ORIG9.map((p, i) => {
+            const rgb = hex2rgb(p.hex);
+            return { idx: i, slot: i + 1, name: p.zh, en: p.en, hex: p.hex.toUpperCase(), rgb, abs: rgb2abs(rgb) };
+          }),
+          pickHint: null,
+          desc: '使用遊戲預設 9 種基礎顏料（對應「全部」模式）。點擊圓罐可加入盤面。',
+        };
+      }
+      if (state.mode === 'pick') {
+        const res = pickPaints(state.targetHex);
+        const paints = res.list.map((h, i) => {
+          const rgb = hex2rgb(h);
+          const nm = closestName(rgb);
+          return { idx: i, slot: i + 1, name: nm.zh, en: nm.en, hex: h.toUpperCase(), rgb, abs: rgb2abs(rgb) };
+        });
+        return {
+          paints,
+          pickHint: res,
+          desc: `已依「自選題目」演算法還原 ${state.targetHex} 專屬的 9 罐顏料（${res.half ? '此題需使用 ½ 倒掉一半才能 100%' : '此題可直接整數調出 100%'}）。`,
+        };
+      }
+      if (state.mode === 'summer' || state.mode === 'autumn') {
+        const list = SEASON_FIXED_LIST[state.mode];
+        const paints = list.map((h, i) => {
+          const rgb = hex2rgb(h);
+          const nm = closestName(rgb);
+          return { idx: i, slot: i + 1, name: nm.zh, en: nm.en, hex: h.toUpperCase(), rgb, abs: rgb2abs(rgb) };
+        });
+        return {
+          paints,
+          pickHint: null,
+          desc: `使用遊戲固定寫死的「${state.mode === 'summer' ? '夏' : '秋'}」個人色彩 9 罐顏料。`,
+        };
+      }
+      // custom
+      const paints = state.customHexes.map((h, i) => {
+        const rgb = hex2rgb(h);
+        const nm = closestName(rgb);
+        return { idx: i, slot: i + 1, name: nm.zh, en: nm.en, hex: h.toUpperCase(), rgb, abs: rgb2abs(rgb) };
+      });
+      return {
+        paints,
+        pickHint: null,
+        desc: '自訂模式：可自由修改下方 9 罐顏料的 HEX 色碼，適合「春 / 冬」或任意調色盤。',
+      };
+    };
+
+    const generateReasoning = (targetHex, sol, paints) => {
+      const [r, g, b] = hex2rgb(targetHex).map(v => Math.round(v * 255));
+      const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+      const sat = maxC === 0 ? 0 : Math.round(((maxC - minC) / maxC) * 100);
+      const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+
+      const toneDesc = lum > 185 ? '高明度淺色' : lum < 85 ? '深色低明度' : '中明度';
+      const satDesc = sat < 25 ? '低飽和灰調' : sat > 65 ? '高飽和鮮豔色' : '中等飽和度';
+      const dom = r >= g && r >= b ? (g > b + 20 ? '偏暖黃/橙' : '偏紅') : g >= r && g >= b ? (b > r + 15 ? '偏青綠' : '偏綠') : (r > g + 15 ? '偏紫藍' : '偏藍');
+
+      const used = paints
+        .map((p, i) => ({ p, c: sol.finalVec[i] }))
+        .filter(x => x.c > 0)
+        .sort((a, b) => b.c - a.c);
+
+      if (used.length === 0) return '目前盤面已為空，請至少加入 1 份顏料。';
+
+      const mainPart = used.slice(0, 2).map(u => `${u.p.name}（×${u.c}）`).join('、');
+      const restPart = used.slice(2).map(u => `${u.p.name}（×${u.c}）`).join('、');
+
+      const parts = [
+        `目標色 ${targetHex}（R=${r}, G=${g}, B=${b}）屬於${toneDesc}、${satDesc}且${dom}。`,
+        `以 ${mainPart} 建立主色調與明度基底` + (restPart ? `，再加入 ${restPart} 利用 82% 吸光度混色壓低飽和度並微調色相。` : '。'),
+      ];
+
+      if (sol.usedHalf) {
+        parts.push('因整數比例會卡在 99% 或無法滿足偏差，這組配方透過「½ 倒掉一半」產生 0.5 份微調權重以逼近最佳解。');
+      } else if (sol.score === 100) {
+        parts.push('純整數份數即可精準命中目標 HEX，不需額外「倒掉一半」。');
+      }
+      return parts.join('');
+    };
+
+    const formatOpsCompact = (ops) => {
+      if (!ops || ops.length === 0) return '(無需操作)';
+      const groups = [];
+      let curName = null, curCount = 0;
+      const flush = () => {
+        if (curName) { groups.push(`${curName} ×${curCount}`); curName = null; curCount = 0; }
+      };
+      for (const op of ops) {
+        if (op.type === 'HALF') { flush(); groups.push('½ 倒掉一半'); }
+        else {
+          const nm = op.paint.name;
+          if (nm === curName) curCount++;
+          else { flush(); curName = nm; curCount = 1; }
+        }
+      }
+      flush();
+      return groups.join(' → ');
+    };
+
+    const showToast = (msg) => {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+      }, 1700);
+    };
+
+    const isLight = (rgb) => 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 0.68;
+
+    const renderJars = (paints) => {
+      const top = document.getElementById('jarRowTop');
+      const bot = document.getElementById('jarRowBottom');
+      top.innerHTML = '';
+      bot.innerHTML = '';
+
+      const ordered = state.mode === 'base'
+        ? JAR_ORDER.map(i => paints[i])
+        : paints;
+
+      const totalSlab = sumVec(state.slabVec);
+      document.getElementById('slabTotalLabel').textContent = `盤面 ${Number(totalSlab.toFixed(1))} / 10`;
+      document.getElementById('slabHalfBtn').disabled = !(totalSlab > 0.6);
+      document.getElementById('slabClearBtn').disabled = totalSlab <= 0;
+      document.getElementById('customEditorHint').classList.toggle('hidden', state.mode !== 'custom');
+
+      ordered.forEach((p, pos) => {
+        const count = state.slabVec[p.idx] || 0;
+        const card = document.createElement('div');
+        card.className = 'relative flex flex-col items-center p-2 rounded-2xl border transition ' +
+          (count > 0 ? 'bg-amber-50/70 border-amber-300 shadow-sm' : 'bg-stone-50/60 border-stone-200/70 hover:bg-stone-50');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'paint-drop focus:outline-none focus:ring-2 focus:ring-amber-400';
+        btn.style.background = p.hex;
+        btn.title = `${p.name} (${p.hex}) — 點擊 +1`;
+        btn.addEventListener('click', () => {
+          if (sumVec(state.slabVec) + 1 > MAX_DABS + 1e-6) {
+            showToast('盤面已達上限 10 份，可先按「½ 倒掉一半」');
+            return;
+          }
+          state.slabVec[p.idx] += 1;
+          renderAndSolve();
+        });
+
+        const badge = document.createElement('div');
+        badge.className = 'mt-1.5 text-[11px] font-semibold text-stone-700 text-center leading-tight truncate max-w-full';
+        badge.textContent = p.name;
+
+        const meta = document.createElement('div');
+        meta.className = 'text-[10px] font-mono text-stone-400';
+        meta.textContent = count > 0 ? `×${count}` : `#${pos + 1}`;
+        if (count > 0) meta.className = 'text-[11px] font-mono font-bold text-amber-800';
+
+        card.appendChild(btn);
+        card.appendChild(badge);
+        card.appendChild(meta);
+
+        if (count >= 1) {
+          const minusBtn = document.createElement('button');
+          minusBtn.type = 'button';
+          minusBtn.textContent = '−';
+          minusBtn.title = '減 1 份';
+          minusBtn.className = 'absolute top-1 right-1 w-5 h-5 rounded-full bg-white border border-stone-300 text-stone-600 text-xs font-bold leading-none hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center';
+          minusBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.slabVec[p.idx] = Math.max(0, state.slabVec[p.idx] - 1);
+            renderAndSolve();
+          });
+          card.appendChild(minusBtn);
+        }
+
+        if (state.mode === 'custom') {
+          const cp = document.createElement('input');
+          cp.type = 'color';
+          cp.value = p.hex;
+          cp.title = '修改此罐顏料色碼';
+          cp.className = 'absolute bottom-1 right-1 w-5 h-5 rounded cursor-pointer border border-stone-300';
+          cp.addEventListener('input', (e) => {
+            state.customHexes[p.idx] = e.target.value.toUpperCase();
+            renderAndSolve();
+          });
+          card.appendChild(cp);
+        }
+
+        if (pos < 5) top.appendChild(card);
+        else bot.appendChild(card);
+      });
+    };
+
+    const renderAndSolve = () => {
+      const { paints, pickHint, desc } = buildPaintObjects();
+      state.currentPaints = paints;
+      document.getElementById('paletteDesc').textContent = desc;
+
+      const tRgb = hex2rgb(state.targetHex);
+      const tName = closestName(tRgb);
+      document.getElementById('hexMeta').textContent = `最接近色名：${tName.zh}（${tName.en}）`;
+      document.getElementById('targetSwatch').style.background = state.targetHex;
+      document.getElementById('targetHexLabel').textContent = state.targetHex;
+      document.getElementById('targetHexLabel').className =
+        'font-mono text-sm font-bold mt-1 ' + (isLight(tRgb) ? 'text-stone-900' : 'text-white drop-shadow');
+
+      renderJars(paints);
+
+      const { best, alt, ms } = solve(state.targetHex, paints, state.slabVec, state.allowHalf, pickHint);
+      state.lastSolution = { best, alt, paints };
+
+      document.getElementById('perfMeta').textContent = `${ms.toFixed(1)} ms`;
+
+      if (!best) return;
+
+      const pRgb = hex2rgb(best.mixHex);
+      document.getElementById('predSwatch').style.background = best.mixHex;
+      document.getElementById('predHexLabel').textContent = best.mixHex;
+      document.getElementById('predHexLabel').className =
+        'font-mono text-sm font-bold mt-1 ' + (isLight(pRgb) ? 'text-stone-900' : 'text-white drop-shadow');
+
+      document.getElementById('scoreVal').textContent = `${best.score}%`;
+      document.getElementById('deVal').textContent = best.deltaE.toFixed(2);
+      document.getElementById('opsVal').textContent = `${Number(best.totalDabs.toFixed(1))} / ${best.ops}`;
+
+      const badge = document.getElementById('statusBadge');
+      if (best.score === 100) {
+        badge.textContent = '100% 完全吻合';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+      } else if (best.score >= 98) {
+        badge.textContent = `${best.score}% 極高分近似`;
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800';
+      } else {
+        badge.textContent = `${best.score}% 最佳逼近`;
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      }
+
+      document.getElementById('halfNotice').classList.toggle('hidden', !best.usedHalf);
+
+      const orderedForPos = state.mode === 'base' ? JAR_ORDER : paints.map((_, i) => i);
+      const recipeList = document.getElementById('recipeList');
+      recipeList.innerHTML = '';
+      paints.forEach((p, i) => {
+        const amt = best.finalVec[i];
+        if (!amt) return;
+        const posNum = orderedForPos.indexOf(i) + 1;
+        const chip = document.createElement('div');
+        chip.className = 'flex items-center gap-2.5 pl-2 pr-3.5 py-1.5 rounded-2xl bg-stone-50 border border-stone-200 shadow-sm';
+        chip.innerHTML = `
+          <span class="paint-drop-sm" style="background:${p.hex}"></span>
+          <div class="leading-tight">
+            <div class="text-xs font-bold text-stone-900">${p.name} <span class="font-mono text-[10px] font-medium text-stone-400">第${posNum}罐</span></div>
+            <div class="text-[11px] font-mono text-stone-500">${p.hex}</div>
+          </div>
+          <span class="ml-1 text-base font-extrabold font-mono text-stone-900">×${amt}</span>
+        `;
+        recipeList.appendChild(chip);
+      });
+
+      document.getElementById('reasoningText').textContent = generateReasoning(state.targetHex, best, paints);
+
+      const stepsWrap = document.getElementById('stepsWrap');
+      stepsWrap.classList.toggle('hidden', !state.showSteps);
+      const stepsList = document.getElementById('stepsList');
+      stepsList.innerHTML = '';
+      const compact = formatOpsCompact(best.operations);
+      compact.split(' → ').forEach((step, idx, arr) => {
+        const pill = document.createElement('span');
+        pill.className = step.includes('倒掉一半')
+          ? 'px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-xs border border-amber-300'
+          : 'px-2.5 py-1 rounded-lg bg-white text-stone-800 text-xs border border-stone-200';
+        pill.textContent = step;
+        stepsList.appendChild(pill);
+        if (idx < arr.length - 1) {
+          const arrSpan = document.createElement('span');
+          arrSpan.className = 'text-stone-400 text-xs';
+          arrSpan.textContent = '→';
+          stepsList.appendChild(arrSpan);
+        }
+      });
+
+      const altWrap = document.getElementById('altWrap');
+      if (alt && alt.score > 0) {
+        altWrap.classList.remove('hidden');
+        const label = alt.usedHalf ? '若使用「½ 倒掉一半」' : '若不使用「½ 倒掉一半」';
+        const usedStr = paints
+          .map((p, i) => alt.finalVec[i] > 0 ? `${p.name} ×${alt.finalVec[i]}` : null)
+          .filter(Boolean)
+          .join('、');
+        document.getElementById('altContent').innerHTML = `
+          <span><strong>${label}</strong>：預測 <strong>${alt.score}%</strong>（${alt.mixHex}, ΔE=${alt.deltaE.toFixed(2)}）</span>
+          <span class="font-mono text-stone-500">${usedStr}</span>
+        `;
+      } else {
+        altWrap.classList.add('hidden');
+      }
+    };
+
+    // --- Event Listeners ---
+    const init = () => {
+      // Presets
+      const presetRow = document.getElementById('presetRow');
+      PRESETS.forEach(pr => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition';
+        b.innerHTML = `<span class="w-3 h-3 rounded-full border border-black/15" style="background:${pr.hex}"></span><span>${pr.label}</span>`;
+        b.addEventListener('click', () => {
+          state.targetHex = pr.hex.toUpperCase();
+          state.slabVec = new Array(9).fill(0);
+          document.getElementById('hexInput').value = state.targetHex;
+          document.getElementById('colorPicker').value = state.targetHex;
+          if (pr.mode) {
+            state.mode = pr.mode;
+            document.querySelectorAll('.mode-pill').forEach(x => x.classList.toggle('active', x.dataset.mode === pr.mode));
+          } else {
+            state.mode = 'base';
+            document.querySelectorAll('.mode-pill').forEach(x => x.classList.toggle('active', x.dataset.mode === 'base'));
+          }
+          renderAndSolve();
+        });
+        presetRow.appendChild(b);
+      });
+
+      const applyHexInput = () => {
+        const norm = normalizeHex(document.getElementById('hexInput').value);
+        if (!norm) { showToast('請輸入有效的 6 碼 HEX（例如 #BC8AAA）'); return; }
+        state.targetHex = norm;
+        document.getElementById('hexInput').value = norm;
+        document.getElementById('colorPicker').value = norm;
+        renderAndSolve();
+      };
+
+      document.getElementById('solveBtn').addEventListener('click', applyHexInput);
+      document.getElementById('hexInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') applyHexInput();
+      });
+      document.getElementById('colorPicker').addEventListener('input', (e) => {
+        state.targetHex = e.target.value.toUpperCase();
+        document.getElementById('hexInput').value = state.targetHex;
+        renderAndSolve();
+      });
+
+      document.querySelectorAll('.mode-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          state.slabVec = new Array(9).fill(0);
+          document.querySelectorAll('.mode-pill').forEach(x => x.classList.toggle('active', x === btn));
+          renderAndSolve();
+        });
+      });
+
+      document.getElementById('allowHalfChk').addEventListener('change', (e) => {
+        state.allowHalf = e.target.checked;
+        renderAndSolve();
+      });
+
+      document.getElementById('toggleStepsBtn').addEventListener('click', (e) => {
+        state.showSteps = !state.showSteps;
+        e.target.textContent = state.showSteps ? '隱藏詳細步驟' : '顯示詳細步驟';
+        document.getElementById('stepsWrap').classList.toggle('hidden', !state.showSteps);
+      });
+
+      document.getElementById('slabHalfBtn').addEventListener('click', () => {
+        if (sumVec(state.slabVec) <= 0.6) return;
+        state.slabVec = state.slabVec.map(v => v * 0.5);
+        renderAndSolve();
+      });
+
+      document.getElementById('slabClearBtn').addEventListener('click', () => {
+        state.slabVec = new Array(9).fill(0);
+        renderAndSolve();
+      });
+
+      document.getElementById('copyResultBtn').addEventListener('click', () => {
+        if (!state.lastSolution || !state.lastSolution.best) return;
+        const { best, paints } = state.lastSolution;
+        const recipeStr = paints
+          .map((p, i) => best.finalVec[i] > 0 ? `${p.name} ×${best.finalVec[i]}` : null)
+          .filter(Boolean)
+          .join('、');
+        const text = `目標 ${state.targetHex} → 預測 ${best.mixHex}（${best.score}%, ΔE=${best.deltaE.toFixed(2)}）\n份數：${recipeStr}\n順序：${formatOpsCompact(best.operations)}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('已複製配方！')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      const fallbackCopy = (text) => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('已複製配方！'); } catch (e) { showToast('複製失敗，請手動選取'); }
+        ta.remove();
+      };
+
+      renderAndSolve();
+    };
+
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
